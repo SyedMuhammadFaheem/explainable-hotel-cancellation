@@ -1,0 +1,224 @@
+{
+  "model": "lgbm",
+  "params": {
+    "n_estimators": 900,
+    "learning_rate": 0.033202277603789944,
+    "num_leaves": 162,
+    "min_child_samples": 9,
+    "subsample": 0.926376168629364,
+    "colsample_bytree": 0.7160136949578075,
+    "reg_lambda": 0.38838658261615905
+  },
+  "threshold": 0.3449999999999999,
+  "output_scale": "log-odds",
+  "features": [
+    "hotel",
+    "arrival_date_month",
+    "meal",
+    "market_segment",
+    "distribution_channel",
+    "reserved_room_type",
+    "deposit_type",
+    "customer_type",
+    "lead_time",
+    "arrival_date_day_of_month",
+    "stays_in_weekend_nights",
+    "stays_in_week_nights",
+    "adults",
+    "children",
+    "babies",
+    "is_repeated_guest",
+    "previous_cancellations",
+    "previous_bookings_not_canceled",
+    "days_in_waiting_list",
+    "adr",
+    "total_of_special_requests"
+  ],
+  "categorical": {
+    "hotel": [
+      "City Hotel",
+      "Resort Hotel"
+    ],
+    "arrival_date_month": [
+      "April",
+      "August",
+      "December",
+      "February",
+      "January",
+      "July",
+      "June",
+      "March",
+      "May",
+      "November",
+      "October",
+      "September"
+    ],
+    "meal": [
+      "BB",
+      "FB",
+      "HB",
+      "SC"
+    ],
+    "market_segment": [
+      "Aviation",
+      "Complementary",
+      "Corporate",
+      "Direct",
+      "Groups",
+      "Offline TA/TO",
+      "Online TA"
+    ],
+    "distribution_channel": [
+      "Corporate",
+      "Direct",
+      "GDS",
+      "TA/TO"
+    ],
+    "reserved_room_type": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "L"
+    ],
+    "deposit_type": [
+      "No Deposit",
+      "Non Refund",
+      "Refundable"
+    ],
+    "customer_type": [
+      "Contract",
+      "Group",
+      "Transient",
+      "Transient-Party"
+    ]
+  },
+  "numeric_bounds": {
+    "lead_time": {
+      "min": 0.0,
+      "max": 709.0,
+      "median": 69.0
+    },
+    "arrival_date_day_of_month": {
+      "min": 1.0,
+      "max": 31.0,
+      "median": 16.0
+    },
+    "stays_in_weekend_nights": {
+      "min": 0.0,
+      "max": 18.0,
+      "median": 1.0
+    },
+    "stays_in_week_nights": {
+      "min": 0.0,
+      "max": 42.0,
+      "median": 2.0
+    },
+    "adults": {
+      "min": 0.0,
+      "max": 55.0,
+      "median": 2.0
+    },
+    "children": {
+      "min": 0.0,
+      "max": 10.0,
+      "median": 0.0
+    },
+    "babies": {
+      "min": 0.0,
+      "max": 2.0,
+      "median": 0.0
+    },
+    "is_repeated_guest": {
+      "min": 0.0,
+      "max": 1.0,
+      "median": 0.0
+    },
+    "previous_cancellations": {
+      "min": 0.0,
+      "max": 26.0,
+      "median": 0.0
+    },
+    "previous_bookings_not_canceled": {
+      "min": 0.0,
+      "max": 72.0,
+      "median": 0.0
+    },
+    "days_in_waiting_list": {
+      "min": 0.0,
+      "max": 391.0,
+      "median": 0.0
+    },
+    "adr": {
+      "min": 0.0,
+      "max": 324.08,
+      "median": 95.0
+    },
+    "total_of_special_requests": {
+      "min": 0.0,
+      "max": 5.0,
+      "median": 0.0
+    }
+  },
+  "cv": {
+    "cv_pr_auc": 0.8573641694285724,
+    "cv_pr_auc_std": 0.0025668743590958895,
+    "cv_roc_auc": 0.8815410332180024,
+    "cv_roc_auc_std": 0.00246686331205948
+  },
+  "test": {
+    "roc_auc": 0.8853033521012215,
+    "pr_auc": 0.8612460984319386,
+    "log_loss": 0.3867356530582558,
+    "brier": 0.12358160115465328,
+    "threshold": 0.3449999999999999,
+    "f1": 0.7568167934692064,
+    "precision": 0.7428322250081761,
+    "recall": 0.7713380122254924,
+    "accuracy": 0.8153177849943064
+  },
+  "test_confusion_matrix": [
+    [
+      12518,
+      2359
+    ],
+    [
+      2020,
+      6814
+    ]
+  ],
+  "temporal_holdout": {
+    "train_rows": 78050,
+    "test_rows": 40509,
+    "roc_auc": 0.8195086689667879,
+    "pr_auc": 0.7822461682368063,
+    "log_loss": 0.5133034377071625,
+    "brier": 0.17006285191404782,
+    "threshold": 0.3449999999999999,
+    "f1": 0.6623075875221359,
+    "precision": 0.713216957605985,
+    "recall": 0.6181818181818182,
+    "accuracy": 0.7552148905181565
+  },
+  "train_rows": 94848,
+  "test_rows": 23711,
+  "seed": 42,
+  "data_sha256": "7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06",
+  "git": "uncommitted",
+  "versions": {
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1",
+    "shap": "0.54.1",
+    "lime": "0.2.0.1",
+    "optuna": "5.1.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "streamlit": "1.68.0"
+  },
+  "created": "2026-12-05T10:42:31+00:00"
+}
