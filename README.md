@@ -47,9 +47,16 @@ Explanation evaluation on 50 random test bookings (`experiments/explanation_summ
   * The pipeline encodes each original field as exactly one column, so every attribution
     maps back to an input field.
   * The app also shows the matching probabilities.
-* **No training at request time.** The app loads `models/pipeline.joblib`,
-  `models/metadata.json` and `models/lime_background.parquet`. A test checks that `fit` is
-  never called while the app runs.
+* **No training at request time.** The app loads the saved artifacts:
+  * `models/pipeline.joblib`: encoder and LightGBM model.
+  * `models/lime_explainer.pkl`: the fitted LIME explainer, including its learned quartile
+    bins (saved with cloudpickle).
+  * `models/lime_background.parquet`: background sample, used only by the evaluation script.
+  * `models/metadata.json`: schema, bounds, threshold, metrics and versions.
+
+  The SHAP TreeExplainer has no fitted state beyond the model, so it is rebuilt from the saved
+  model in milliseconds. That is exact, and it avoids a 41 MB pickle. A test checks that `fit`
+  is never called while the app runs and that LIME comes from the saved artifact.
 
 ## Repository layout
 

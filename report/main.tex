@@ -461,11 +461,16 @@ probability.
 \paragraph{Architecture.}
 \begin{itemize}
 \item \textbf{Offline (laptop).} \texttt{src/train.py} tunes, selects and saves the artifacts:
-\texttt{pipeline.joblib} (encoder and LightGBM), \texttt{lime\_background.parquet} (a
-5,000-row encoded training sample) and \texttt{metadata.json} (feature schema, categories,
-bounds, threshold, metrics, library versions, data hash and git commit).
-\item \textbf{Online (Streamlit Community Cloud).} The app loads these files once with
-\texttt{st.cache\_resource} and rebuilds the TreeExplainer from the model in milliseconds.
+\texttt{pipeline.joblib} (encoder and LightGBM, 6.4\,MB), \texttt{lime\_explainer.pkl}
+(the fitted LIME explainer with its learned quartile bins, 18\,KB, saved with
+\texttt{cloudpickle} because LIME's discretiser holds a lambda that the standard pickler
+rejects), \texttt{lime\_background.parquet} (the 5,000-row encoded training sample it was
+fitted on) and \texttt{metadata.json} (feature schema, categories, bounds, threshold, metrics,
+library versions, data hash and git commit).
+\item \textbf{Online (Streamlit Community Cloud).} The app loads the model and explainer
+artifacts once with \texttt{st.cache\_resource}. TreeSHAP has no fitted state beyond the
+model, so the TreeExplainer is rebuilt from the saved model in milliseconds. This is exact,
+and it avoids a 41\,MB explainer pickle that could also break across shap versions.
 \item \textbf{No retraining.} A test replaces every \texttt{fit} method with one that raises
 an error and then drives the app, proving that a prediction never trains anything.
 \item \textbf{Latency.} One full prediction with both explanations takes about 0.1\,s.

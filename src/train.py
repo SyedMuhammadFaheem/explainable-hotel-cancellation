@@ -27,6 +27,7 @@ from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 from xgboost import XGBClassifier
 
 from src.data import CAT, FEATURES, NUM, ROOT, SEED, SHA256, TARGET, load_clean, split
+from src.explain import save_lime
 
 EXP, MODELS = ROOT / "experiments", ROOT / "models"
 TRIALS = {"lr": 25, "lgbm": 50, "xgb": 50, "rf": 20}
@@ -203,6 +204,7 @@ def finalize(train, test, final):
             "versions": {p: version(p) for p in PACKAGES},
             "created": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     (MODELS / "metadata.json").write_text(json.dumps(meta, indent=2))
+    save_lime(MODELS)  # fitted LIME explainer artifact loaded by the app
     with open(EXP / "runs.jsonl", "a") as f:
         f.write(json.dumps({"time": meta["created"], "stage": "finalize", "final": final,
                             "git": meta["git"], "test": results, "temporal": temporal}) + "\n")

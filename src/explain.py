@@ -8,6 +8,7 @@ per original feature, so every attribution maps back to an input field.
 import json
 from pathlib import Path
 
+import cloudpickle
 import joblib
 import numpy as np
 import pandas as pd
@@ -25,19 +26,22 @@ def sigmoid(z):
 
 
 class Explainer:
-    def __init__(self, pipe, background: pd.DataFrame, meta: dict):
+    def __init__(self, pipe, background: pd.DataFrame, meta: dict, lime=None):
         self.pipe, self.prep, self.model, self.meta = pipe, pipe["prep"], pipe["model"], meta
         self.scale = meta["output_scale"]
+        # TreeSHAP has no fitted state beyond the saved model, so it is rebuilt (exact, ~ms).
         self.shap = shap.TreeExplainer(self.model)
         self.background = background[FEATURES].to_numpy(dtype=float)
         self.cat_names = {i: list(meta["categorical"][c]) for i, c in enumerate(CAT)}
-        self._lime = {}
+        self._lime = {} if lime is None else {(0, None): lime}  # saved seed-0 explainer
 
     @classmethod
     def load(cls, folder=MODELS):
         meta = json.loads((folder / "metadata.json").read_text())
+        with open(folder / "lime_explainer.pkl", "rb") as fh:
+            lime = cloudpickle.load(fh)
         return cls(joblib.load(folder / "pipeline.joblib"),
-                   pd.read_parquet(folder / "lime_background.parquet"), meta)
+                   pd.read_parquet(folder / "lime_background.parquet"), meta, lime)
 
     def f(self, Z):
         """The explained output on the encoded matrix (log-odds or probability)."""
@@ -54,10 +58,7 @@ class Explainer:
     def lime(self, seed=0, kernel_width=None):
         key = (seed, kernel_width)
         if key not in self._lime:  # a fresh explainer per seed: LIME's RNG advances per call
-            self._lime[key] = LimeTabularExplainer(
-                self.background, mode="regression", feature_names=FEATURES,
-                categorical_features=CAT_IDX, categorical_names=self.cat_names,
-                discretize_continuous=True, kernel_width=kernel_width, random_state=seed)
+            self._lime[key] = make_lime(self.background, self.cat_names, seed, kernel_width)
         return self._lime[key]
 
     def explain(self, x_raw: pd.DataFrame, seed=0, num_samples=5000, kernel_width=None):
@@ -90,6 +91,23 @@ class Explainer:
                 "lime_r2": float(exp.score), "lime_surrogate": float(exp.local_pred[0]),
                 "lime_black_box": float(exp.predicted_value),
                 "lime_intercept": float(exp.intercept[1])}
+
+
+def make_lime(background, cat_names, seed=0, kernel_width=None):
+    """LIME in regression mode on the encoded matrix (quartile bins, readable categories)."""
+    return LimeTabularExplainer(
+        background, mode="regression", feature_names=FEATURES, categorical_features=CAT_IDX,
+        categorical_names=cat_names, discretize_continuous=True, kernel_width=kernel_width,
+        random_state=seed)
+
+
+def save_lime(folder=MODELS):
+    """Fit LIME's discretiser on the saved background and store it as an artifact."""
+    meta = json.loads((folder / "metadata.json").read_text())
+    bg = pd.read_parquet(folder / "lime_background.parquet")[FEATURES].to_numpy(dtype=float)
+    cat_names = {i: list(meta["categorical"][c]) for i, c in enumerate(CAT)}
+    with open(folder / "lime_explainer.pkl", "wb") as fh:
+        cloudpickle.dump(make_lime(bg, cat_names), fh)
 
 
 def top_k(s: pd.Series, k=3):

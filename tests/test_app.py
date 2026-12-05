@@ -32,6 +32,12 @@ def test_explanations_explain_the_same_output(ex, rows):
         assert e["black_box"] == pytest.approx(expected, abs=1e-5)
 
 
+def test_lime_explainer_is_loaded_from_artifact(ex):
+    from lime.lime_tabular import LimeTabularExplainer
+    saved = ex._lime[(0, None)]  # set from models/lime_explainer.pkl, not rebuilt
+    assert isinstance(saved, LimeTabularExplainer) and ex.lime(0) is saved
+
+
 def test_validation_rules(ex):
     from app import validate
     ok = {c: ex.meta["categorical"][c][0] for c in ex.meta["categorical"]}
