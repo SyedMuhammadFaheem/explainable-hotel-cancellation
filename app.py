@@ -234,7 +234,7 @@ def main():
                            "SHAP top 3": [LABELS[f] for f in e["shap_top3"]],
                            "LIME top 3": [LABELS[f] for f in e["lime_top3"]]}))
     with st.expander("All feature attributions"):
-        st.dataframe(e["table"].rename(columns={"shap": f"SHAP ({scale})",
+        st.dataframe(e["table"].astype({"value": str}).rename(columns={"shap": f"SHAP ({scale})",
                                                 "lime": f"LIME weight ({scale})"}),
                      hide_index=True)
 
