@@ -1,0 +1,8 @@
+# Training, evaluation, tests and notebooks.
+-r requirements.txt
+xgboost==3.4.1
+optuna==5.1.0
+pytest==9.2.0
+jupyter==1.1.1
+nbconvert==7.17.2
+nbformat==5.11.1
