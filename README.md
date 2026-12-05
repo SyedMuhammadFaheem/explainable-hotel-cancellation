@@ -4,7 +4,8 @@ A machine-learning web app that predicts whether a hotel booking will be cancell
 explains each prediction with **SHAP** and **LIME**, including diagnostics for both methods
 and how far they agree.
 
-**Live app:** _link added after deployment_
+**Live app:** https://explainable-hotel-cancellation.streamlit.app  
+**Repository:** https://github.com/SyedMuhammadFaheem/explainable-hotel-cancellation
 **Team:** Syed Muhammad Faheem (36381), Ishaqullah Siddiqui (36382)
 
 ## Results at a glance
