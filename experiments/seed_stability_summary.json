@@ -1,0 +1,47 @@
+{
+  "test_index": 22732,
+  "lime_r2_per_seed": [
+    0.7757529089169459,
+    0.7798435252032212,
+    0.7826315450732653,
+    0.7728910776821039,
+    0.7936257441042652
+  ],
+  "top3_per_seed": [
+    [
+      "deposit_type",
+      "previous_cancellations",
+      "previous_bookings_not_canceled"
+    ],
+    [
+      "deposit_type",
+      "previous_cancellations",
+      "previous_bookings_not_canceled"
+    ],
+    [
+      "deposit_type",
+      "previous_cancellations",
+      "previous_bookings_not_canceled"
+    ],
+    [
+      "deposit_type",
+      "previous_cancellations",
+      "previous_bookings_not_canceled"
+    ],
+    [
+      "deposit_type",
+      "previous_cancellations",
+      "previous_bookings_not_canceled"
+    ]
+  ],
+  "mean_pairwise_jaccard_top3": 1.0,
+  "mean_pairwise_jaccard_top5": 0.7666666666666667,
+  "top3_agreement_with_shap_per_seed": [
+    0.3333333333333333,
+    0.3333333333333333,
+    0.3333333333333333,
+    0.3333333333333333,
+    0.3333333333333333
+  ],
+  "share_features_sign_consistent": 0.8095238095238095
+}

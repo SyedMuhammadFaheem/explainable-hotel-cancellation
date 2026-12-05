@@ -1,0 +1,547 @@
+{
+  "high_fidelity_agreement": {
+    "test_index": 3530,
+    "y_true": 0,
+    "probability": 0.012584662753757228,
+    "black_box": -4.362611927914046,
+    "lime_r2": 0.8078379294606722,
+    "lime_surrogate": -5.361344118164865,
+    "shap_base": -0.1560335995704499,
+    "shap_top3": [
+      "previous_bookings_not_canceled",
+      "deposit_type",
+      "adr"
+    ],
+    "lime_top3": [
+      "deposit_type",
+      "previous_cancellations",
+      "previous_bookings_not_canceled"
+    ],
+    "top3_agreement": 0.6666666666666666,
+    "directional_agreement": 1.0,
+    "kernel_width_sensitivity": {
+      "0.25*sqrt(d)": {
+        "lime_r2": 0.7921744699773703,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.6666666666666666
+      },
+      "0.5*sqrt(d)": {
+        "lime_r2": 0.81324505697944,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.6666666666666666
+      },
+      "0.75*sqrt(d)": {
+        "lime_r2": 0.815003342239734,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.6666666666666666
+      },
+      "1.5*sqrt(d)": {
+        "lime_r2": 0.8159657562132124,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.6666666666666666
+      },
+      "3.0*sqrt(d)": {
+        "lime_r2": 0.8161954226002042,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.6666666666666666
+      }
+    },
+    "bins": {
+      "previous_bookings_not_canceled": {
+        "value": "4",
+        "lime_rule": "previous_bookings_not_canceled > 0.00",
+        "share_of_background_in_same_bin": 0.024,
+        "shap": -1.7559978654211894,
+        "lime": -2.215395559806224
+      },
+      "deposit_type": {
+        "value": "No Deposit",
+        "lime_rule": "deposit_type=No Deposit",
+        "share_of_background_in_same_bin": 0.8748,
+        "shap": -1.0170851908447593,
+        "lime": -7.00372178680611
+      },
+      "adr": {
+        "value": "42.0",
+        "lime_rule": "adr <= 70.00",
+        "share_of_background_in_same_bin": 0.2562,
+        "shap": -0.6944411925062954,
+        "lime": -0.6279162055617998
+      },
+      "previous_cancellations": {
+        "value": "0",
+        "lime_rule": "previous_cancellations <= 0.00",
+        "share_of_background_in_same_bin": 0.949,
+        "shap": -0.11876894027916823,
+        "lime": -5.6396309792014625
+      }
+    },
+    "ice": {
+      "previous_bookings_not_canceled": {
+        "grid": [
+          0.0,
+          29.0
+        ],
+        "f": [
+          -2.9435527647633113,
+          -5.1216787439605485
+        ]
+      },
+      "adr": {
+        "grid": [
+          0.0,
+          39.321,
+          51.81500000000001,
+          60.0,
+          64.0,
+          70.0,
+          75.0,
+          80.0,
+          85.0,
+          89.7275,
+          93.765,
+          98.0,
+          104.16000000000022,
+          110.0,
+          117.22400000000002,
+          125.0,
+          133.2,
+          144.9,
+          162.51700000000005,
+          190.0,
+          353.0
+        ],
+        "f": [
+          -3.9457903012373317,
+          -4.364055755146928,
+          -3.8852072627465666,
+          -3.3365121766513357,
+          -3.3209505231467316,
+          -3.357055139046936,
+          -3.6499339321064963,
+          -3.3825125494591797,
+          -3.239465059011519,
+          -3.5993843504646414,
+          -3.3261745787857,
+          -3.416909178476592,
+          -3.1586302963447244,
+          -3.1532093064203783,
+          -2.9774764944486454,
+          -3.193239903283684,
+          -2.7674362200767004,
+          -2.715112104388642,
+          -2.853128548237952,
+          -2.8455788087201563,
+          -3.2516692051933713
+        ]
+      },
+      "previous_cancellations": {
+        "grid": [
+          0.0,
+          1.0,
+          26.0
+        ],
+        "f": [
+          -4.362611927914046,
+          -4.21596351909921,
+          -4.031291234695583
+        ]
+      }
+    },
+    "inputs": {
+      "hotel": "Resort Hotel",
+      "arrival_date_month": "April",
+      "meal": "BB",
+      "market_segment": "Corporate",
+      "distribution_channel": "Corporate",
+      "reserved_room_type": "A",
+      "deposit_type": "No Deposit",
+      "customer_type": "Transient",
+      "lead_time": "7",
+      "arrival_date_day_of_month": "6",
+      "stays_in_weekend_nights": "0",
+      "stays_in_week_nights": "2",
+      "adults": "1",
+      "children": "0",
+      "babies": "0",
+      "is_repeated_guest": "1",
+      "previous_cancellations": "0",
+      "previous_bookings_not_canceled": "4",
+      "days_in_waiting_list": "0",
+      "adr": "42.0",
+      "total_of_special_requests": "0"
+    }
+  },
+  "low_fidelity": {
+    "test_index": 5552,
+    "y_true": 0,
+    "probability": 0.017795338194874024,
+    "black_box": -4.010863176050869,
+    "lime_r2": 0.7203595430682719,
+    "lime_surrogate": -2.8622455322982967,
+    "shap_base": -0.1560335995704499,
+    "shap_top3": [
+      "deposit_type",
+      "total_of_special_requests",
+      "market_segment"
+    ],
+    "lime_top3": [
+      "deposit_type",
+      "previous_cancellations",
+      "previous_bookings_not_canceled"
+    ],
+    "top3_agreement": 0.3333333333333333,
+    "directional_agreement": 1.0,
+    "kernel_width_sensitivity": {
+      "0.25*sqrt(d)": {
+        "lime_r2": 0.7064923924167892,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.3333333333333333
+      },
+      "0.5*sqrt(d)": {
+        "lime_r2": 0.7229921840471153,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.3333333333333333
+      },
+      "0.75*sqrt(d)": {
+        "lime_r2": 0.7248270035225898,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.3333333333333333
+      },
+      "1.5*sqrt(d)": {
+        "lime_r2": 0.725895095056991,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.3333333333333333
+      },
+      "3.0*sqrt(d)": {
+        "lime_r2": 0.7261579150953155,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.3333333333333333
+      }
+    },
+    "bins": {
+      "deposit_type": {
+        "value": "No Deposit",
+        "lime_rule": "deposit_type=No Deposit",
+        "share_of_background_in_same_bin": 0.8748,
+        "shap": -1.1114852996688818,
+        "lime": -6.961554042187007
+      },
+      "total_of_special_requests": {
+        "value": "3",
+        "lime_rule": "total_of_special_requests > 1.00",
+        "share_of_background_in_same_bin": 0.136,
+        "shap": -1.0570837363922285,
+        "lime": -0.9142260074922501
+      },
+      "market_segment": {
+        "value": "Offline TA/TO",
+        "lime_rule": "market_segment=Offline TA/TO",
+        "share_of_background_in_same_bin": 0.2022,
+        "shap": -0.7921481511322929,
+        "lime": -0.62211184391495
+      },
+      "previous_cancellations": {
+        "value": "0",
+        "lime_rule": "previous_cancellations <= 0.00",
+        "share_of_background_in_same_bin": 0.949,
+        "shap": -0.30508859459253346,
+        "lime": -5.5761888723376405
+      },
+      "previous_bookings_not_canceled": {
+        "value": "0",
+        "lime_rule": "previous_bookings_not_canceled <= 0.00",
+        "share_of_background_in_same_bin": 0.976,
+        "shap": 0.05799103184538761,
+        "lime": 2.766645869426706
+      }
+    },
+    "ice": {
+      "total_of_special_requests": {
+        "grid": [
+          0.0,
+          1.0,
+          2.0,
+          5.0
+        ],
+        "f": [
+          -2.6394447726887886,
+          -2.75808651594926,
+          -3.564609430624038,
+          -5.292118842930059
+        ]
+      },
+      "previous_cancellations": {
+        "grid": [
+          0.0,
+          1.0,
+          26.0
+        ],
+        "f": [
+          -4.010863176050869,
+          5.161837182582339,
+          4.486475040972421
+        ]
+      },
+      "previous_bookings_not_canceled": {
+        "grid": [
+          0.0,
+          29.0
+        ],
+        "f": [
+          -4.010863176050869,
+          -5.7233133977471455
+        ]
+      }
+    },
+    "inputs": {
+      "hotel": "Resort Hotel",
+      "arrival_date_month": "September",
+      "meal": "BB",
+      "market_segment": "Offline TA/TO",
+      "distribution_channel": "TA/TO",
+      "reserved_room_type": "E",
+      "deposit_type": "No Deposit",
+      "customer_type": "Contract",
+      "lead_time": "217",
+      "arrival_date_day_of_month": "20",
+      "stays_in_weekend_nights": "2",
+      "stays_in_week_nights": "5",
+      "adults": "2",
+      "children": "0",
+      "babies": "0",
+      "is_repeated_guest": "0",
+      "previous_cancellations": "0",
+      "previous_bookings_not_canceled": "0",
+      "days_in_waiting_list": "0",
+      "adr": "83.0",
+      "total_of_special_requests": "3"
+    }
+  },
+  "disagreement": {
+    "test_index": 14501,
+    "y_true": 1,
+    "probability": 0.8613101853214314,
+    "black_box": 1.826214810806866,
+    "lime_r2": 0.8126834059332253,
+    "lime_surrogate": 1.6368892770309287,
+    "shap_base": -0.1560335995704499,
+    "shap_top3": [
+      "deposit_type",
+      "stays_in_week_nights",
+      "total_of_special_requests"
+    ],
+    "lime_top3": [
+      "deposit_type",
+      "previous_cancellations",
+      "previous_bookings_not_canceled"
+    ],
+    "top3_agreement": 0.3333333333333333,
+    "directional_agreement": 1.0,
+    "kernel_width_sensitivity": {
+      "0.25*sqrt(d)": {
+        "lime_r2": 0.8161939894613709,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.3333333333333333
+      },
+      "0.5*sqrt(d)": {
+        "lime_r2": 0.8131459943992178,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.3333333333333333
+      },
+      "0.75*sqrt(d)": {
+        "lime_r2": 0.8110966279357034,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.3333333333333333
+      },
+      "1.5*sqrt(d)": {
+        "lime_r2": 0.8097408035675362,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.3333333333333333
+      },
+      "3.0*sqrt(d)": {
+        "lime_r2": 0.8093868145158172,
+        "lime_top3": [
+          "deposit_type",
+          "previous_cancellations",
+          "previous_bookings_not_canceled"
+        ],
+        "top3_agreement": 0.3333333333333333
+      }
+    },
+    "bins": {
+      "deposit_type": {
+        "value": "No Deposit",
+        "lime_rule": "deposit_type=No Deposit",
+        "share_of_background_in_same_bin": 0.8748,
+        "shap": -0.959384053835481,
+        "lime": -6.949299017274251
+      },
+      "stays_in_week_nights": {
+        "value": "10",
+        "lime_rule": "stays_in_week_nights > 3.00",
+        "share_of_background_in_same_bin": 0.2166,
+        "shap": 0.7747926271795682,
+        "lime": 0.19828899292402805
+      },
+      "total_of_special_requests": {
+        "value": "0",
+        "lime_rule": "total_of_special_requests <= 0.00",
+        "share_of_background_in_same_bin": 0.5802,
+        "shap": 0.7377976003881066,
+        "lime": 1.1693673607169155
+      },
+      "previous_cancellations": {
+        "value": "0",
+        "lime_rule": "previous_cancellations <= 0.00",
+        "share_of_background_in_same_bin": 0.949,
+        "shap": -0.24027983565891012,
+        "lime": -5.430216412547624
+      },
+      "previous_bookings_not_canceled": {
+        "value": "0",
+        "lime_rule": "previous_bookings_not_canceled <= 0.00",
+        "share_of_background_in_same_bin": 0.976,
+        "shap": 0.05570093516282697,
+        "lime": 2.5313286955455383
+      }
+    },
+    "ice": {
+      "stays_in_week_nights": {
+        "grid": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          34.0
+        ],
+        "f": [
+          0.0944760021147128,
+          0.6708825440336212,
+          0.548352537843348,
+          0.8076690877071591,
+          0.8506586203909443,
+          0.7069992941249422,
+          1.3870770531842163
+        ]
+      },
+      "total_of_special_requests": {
+        "grid": [
+          0.0,
+          1.0,
+          2.0,
+          5.0
+        ],
+        "f": [
+          1.826214810806866,
+          0.17780488882878676,
+          -0.0930224292097593,
+          -2.4638978007418935
+        ]
+      },
+      "previous_cancellations": {
+        "grid": [
+          0.0,
+          1.0,
+          26.0
+        ],
+        "f": [
+          1.826214810806866,
+          7.3202454019466,
+          6.086155409217563
+        ]
+      },
+      "previous_bookings_not_canceled": {
+        "grid": [
+          0.0,
+          29.0
+        ],
+        "f": [
+          1.826214810806866,
+          -1.512012319207261
+        ]
+      }
+    },
+    "inputs": {
+      "hotel": "City Hotel",
+      "arrival_date_month": "August",
+      "meal": "BB",
+      "market_segment": "Online TA",
+      "distribution_channel": "TA/TO",
+      "reserved_room_type": "D",
+      "deposit_type": "No Deposit",
+      "customer_type": "Transient",
+      "lead_time": "206",
+      "arrival_date_day_of_month": "17",
+      "stays_in_weekend_nights": "4",
+      "stays_in_week_nights": "10",
+      "adults": "3",
+      "children": "0",
+      "babies": "0",
+      "is_repeated_guest": "0",
+      "previous_cancellations": "0",
+      "previous_bookings_not_canceled": "0",
+      "days_in_waiting_list": "0",
+      "adr": "163.22",
+      "total_of_special_requests": "0"
+    }
+  }
+}
