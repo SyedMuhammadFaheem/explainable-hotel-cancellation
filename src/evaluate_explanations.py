@@ -6,6 +6,7 @@ Writes per-row results, summary statistics (all 50 rows and the first 30), the t
 representative cases with supporting evidence, the 5-seed LIME stability check, and
 the report figures.
 """
+import copy
 import itertools
 import json
 
@@ -150,7 +151,9 @@ def lime_variants(ex, test):
         for i in range(len(rows)):
             x = rows.iloc[[i]]
             z = ex.prep.transform(x[FEATURES])[FEATURES].to_numpy(dtype=float)
-            e = lime.explain_instance(z[0], ex.f, num_features=len(FEATURES), num_samples=5000)
+            # fresh RNG state per row, as in the app and the main evaluation
+            e = copy.deepcopy(lime).explain_instance(z[0], ex.f, num_features=len(FEATURES),
+                                                     num_samples=5000)
             w = dict(e.local_exp[1])
             lw = np.array([w.get(j, 0.0) for j in range(len(FEATURES))])
             if not kw["discretize_continuous"]:  # slope on standardised x -> contribution at x

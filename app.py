@@ -155,7 +155,8 @@ LIMITATIONS = """
   Portuguese hotels; changing it will not necessarily change the guest's behaviour.
 * **SHAP** splits the gap between an average booking and this booking among the details,
   exactly. **LIME** fits a simple model to random variations of this booking, so it is an
-  approximation: check its fit (R²) and expect slightly different results if run again.
+  approximation: check its fit (R²). Its random draws are fixed, so the same booking always
+  gets the same LIME result, but a different random seed would shift it slightly.
 * When the two methods disagree, neither is wrong by definition: they answer slightly
   different questions (contribution relative to the average booking vs. effect of being in
   this value range). Treat details both methods rank highly as the most reliable.

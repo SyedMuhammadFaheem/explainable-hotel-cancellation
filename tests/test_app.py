@@ -35,7 +35,13 @@ def test_explanations_explain_the_same_output(ex, rows):
 def test_lime_explainer_is_loaded_from_artifact(ex):
     from lime.lime_tabular import LimeTabularExplainer
     saved = ex._lime[(0, None)]  # set from models/lime_explainer.pkl, not rebuilt
-    assert isinstance(saved, LimeTabularExplainer) and ex.lime(0) is saved
+    assert isinstance(saved, LimeTabularExplainer)
+
+
+def test_same_booking_gives_same_explanation(ex, rows):
+    a, b = ex.explain(rows.iloc[[0]]), ex.explain(rows.iloc[[0]])
+    assert a["lime_r2"] == b["lime_r2"]
+    assert a["table"]["lime"].tolist() == b["table"]["lime"].tolist()
 
 
 def test_validation_rules(ex):

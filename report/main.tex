@@ -187,7 +187,7 @@ test split (Table~\ref{tab:test}).
 \item \textbf{LightGBM confusion matrix:} 12,518 true negatives, 2,359 false positives,
 2,020 false negatives and 6,814 true positives.
 \item \textbf{Calibration:} the probabilities are well calibrated (Brier 0.124;
-reliability curve in the repository), so no post-hoc calibration was applied, which would
+Figure~\ref{fig:rel}), so no post-hoc calibration was applied, which would
 also have prevented exact TreeSHAP.
 \end{itemize}
 
@@ -205,6 +205,12 @@ XGBoost & 0.882 & 0.857 & 0.390 & 0.126 & 0.754 & 0.819\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.42\linewidth]{reliability.png}
+\caption{Reliability curve of the deployed LightGBM model on the test set (10 bins).}
+\label{fig:rel}
+\end{figure}
 
 \paragraph{Temporal robustness.} The random group split assumes the future looks like the
 past. Refitting the selected LightGBM configuration on 2015--2016 arrivals (78,050 bookings)
@@ -277,8 +283,9 @@ probability.
   readable rules, 5,000 perturbation samples and a 5,000-row training background.
   \item Reports the weighted $R^2$ of the ridge surrogate (local fidelity), the black-box value
   $f(x)$ and the surrogate's prediction at $x$.
-  \item For the seed test a fresh explainer is built per seed, because LIME's random state
-  advances with every call.
+  \item LIME's random state advances with every call, so each explanation starts from a copy
+  of the saved explainer: the same booking always gets the same explanation, whatever was
+  explained before. The seed test builds one explainer per seed.
   \end{itemize}
 \item \textbf{Agreement.}
   \begin{itemize}
@@ -305,8 +312,8 @@ first 30 (Table~\ref{tab:eval}, Figure~\ref{fig:evalfig}).
 & \multicolumn{2}{c}{All 50} & \multicolumn{2}{c}{First 30}\\
 Metric & Mean & Median & Mean & Median\\
 \midrule
-LIME weighted $R^2$ & 0.794 & 0.795 & 0.795 & 0.796\\
-$|$LIME surrogate $-$ black box$|$ at $x$ & 0.792 & 0.698 & 0.823 & 0.771\\
+LIME weighted $R^2$ & 0.795 & 0.795 & 0.795 & 0.797\\
+$|$LIME surrogate $-$ black box$|$ at $x$ & 0.812 & 0.640 & 0.835 & 0.652\\
 SHAP $|$reconstruction error$|$ & $1.4\times10^{-14}$ & $1.2\times10^{-14}$ & $1.5\times10^{-14}$ & $1.3\times10^{-14}$\\
 Top-3 agreement & 0.353 & 0.333 & 0.356 & 0.333\\
 Directional agreement (shared) & 1.000 & 1.000 & 1.000 & 1.000\\
@@ -318,11 +325,11 @@ Sign agreement / 3 & 0.353 & 0.333 & 0.356 & 0.333\\
 \paragraph{How to read Table~\ref{tab:eval}.}
 \begin{itemize}
 \item \textbf{SHAP is exact} to floating-point precision.
-\item \textbf{LIME fits well, but in a narrow band:} $R^2$ is only between 0.74 and 0.83, with
+\item \textbf{LIME fits well, but in a narrow band:} $R^2$ is only between 0.71 and 0.83, with
 no genuinely low-fidelity case.
-\item \textbf{The surrogate still misses at the booking itself:} it is off by about 0.7
-log-odds, which shows that a good \emph{neighbourhood} $R^2$ does not guarantee a faithful
-explanation \emph{at the instance}.
+\item \textbf{The surrogate still misses at the booking itself:} the median gap is 0.64
+log-odds, and 17 of the 50 bookings are off by more than 1. A good \emph{neighbourhood} $R^2$
+does not guarantee a faithful explanation \emph{at the instance}.
 \item \textbf{Agreement is low and almost constant:} 47 of 50 bookings share exactly one top-3
 feature, and in 49 of 50 that feature is deposit type. Directional agreement is therefore
 trivially 1.0 (both methods say ``no deposit lowers risk'') and should not be over-read.
@@ -346,40 +353,49 @@ and top-3 change with kernel width ($0.25\times$ to $3\times$ the default
 $0.75\sqrt{21}$); individual conditional expectation (ICE) curves of $f$ for the numeric top
 features; and the surrogate gap.
 
-\paragraph{Case 1: high fidelity with the strongest agreement.} The booking is a resort-hotel
-corporate stay, lead time 7 days, rate EUR 42, with earlier non-cancelled bookings by the same
-guest ($p=0.013$, kept). LIME $R^2=0.808$, and top-3 agreement 2/3 (deposit type and previous
-non-cancelled bookings shared, same signs).
+\paragraph{Case 1: high fidelity with the strongest agreement.} A one-night corporate stay
+at the city hotel, booked one day ahead by a repeat guest with one earlier cancellation and one
+earlier completed stay ($p=0.422$, kept). LIME $R^2=0.815$, and top-3 agreement 2/3: both rank
+previous cancellations and previous non-cancelled bookings, with the same signs.
 \begin{itemize}
-\item \textbf{Why they agree:} here a top feature sits in a \emph{rare} bin (previous
-non-cancelled bookings $>0$: only 2.4\% of the background). Both methods then measure the same
-contrast with the typical booking, and they agree on its size ($\phi=-1.76$, $w=-2.22$).
-\item \textbf{Fit vs scale:} the fit is good, but the surrogate overshoots the very low output
-($-5.36$ vs $-4.36$).
+\item \textbf{Why they agree:} the shared features sit in \emph{rare} bins (previous
+cancellations $>0$: 5.1\% of the background; previous non-cancelled bookings $>0$: 2.4\%). Both
+methods then measure the same contrast with the typical booking, and they agree on direction
+and roughly on size ($\phi=+4.07$ vs $w=+5.30$; $\phi=-1.13$ vs $w=-2.35$). The ICE curve
+confirms the effect: one earlier cancellation moves $f$ from $-3.23$ to $-0.32$.
+\item \textbf{Still not the same explanation:} SHAP's third feature is the one-day lead time
+($\phi=-1.50$), while LIME ranks deposit type first ($w=-7.06$, against $\phi=-0.55$), the
+recurring common-bin effect described in Case~3.
+\item \textbf{Good $R^2$, poor fit at the instance:} the surrogate predicts $-2.23$ where the
+model outputs $-0.32$, a gap of 1.9 log-odds. The highest neighbourhood fidelity in the sample
+coexists with one of the largest errors at the booking itself.
 \end{itemize}
 
-\paragraph{Case 2: lowest LIME fidelity.} The booking is a resort-hotel \emph{contract}
-booking, lead time 217 days, three special requests, five week nights ($p=0.018$, kept). LIME
-$R^2=0.720$, the minimum observed, and the surrogate gap is 1.15 log-odds.
+\paragraph{Case 2: lowest LIME fidelity.} A seven-night half-board \emph{contract} booking at
+the resort hotel, 98 days ahead, EUR 144.5 per night, one special request ($p=0.033$, kept).
+LIME $R^2=0.714$, the minimum observed, with a surrogate gap of 0.68 log-odds.
 \begin{itemize}
 \item \textbf{The cause is a steep step:} the ICE curve for previous cancellations jumps from
-$-4.0$ to $+5.2$ log-odds when the value goes from 0 to 1. LIME's perturbations frequently
+$-3.38$ to $+5.23$ log-odds when the value goes from 0 to 1. LIME's perturbations frequently
 switch this feature (and deposit type) to its rare high-risk value, producing huge output
-swings that a linear surrogate on binary features cannot match. The booking's own low-risk
-mix (contract customer, many special requests) adds interactions the surrogate cannot
-represent.
-\item \textbf{Kernel width does not help:} $R^2$ stays between 0.71 and 0.73 at every width,
+swings that a linear surrogate on binary features cannot match.
+\item \textbf{A rare profile:} the booking's strongest own driver according to SHAP is the
+contract customer type ($\phi=-0.81$), a category held by only 3.5\% of the background. Its
+low risk comes from a combination of uncommon values that the surrogate cannot represent
+additively.
+\item \textbf{Kernel width does not help:} $R^2$ stays between 0.67 and 0.72 at every width,
 so the problem is the sampling design, not the neighbourhood size.
 \end{itemize}
 
 \paragraph{Case 3: substantial disagreement despite good fidelity.} The booking is a
 city-hotel online-agency booking, lead time 206 days, 14 nights, rate EUR 163, no special
-requests ($p=0.861$, cancelled). LIME $R^2=0.813$, yet top-3 agreement is only 1/3.
+requests ($p=0.861$, cancelled). LIME $R^2=0.829$ and the surrogate is close at the instance
+(gap 0.08), yet top-3 agreement is only 1/3.
 \begin{itemize}
 \item \textbf{The two methods rank different drivers:} SHAP attributes the high risk to the
 long stay (+0.78) and the absence of special requests (+0.74), with deposit type as the one
-shared feature. LIME instead ranks deposit type ($w=-6.95$), previous cancellations ($-5.43$)
-and previous non-cancelled bookings ($+2.53$).
+shared feature. LIME instead ranks deposit type ($w=-7.13$), previous cancellations ($-5.33$)
+and previous non-cancelled bookings ($+2.42$).
 \item \textbf{The instance sits in common bins:} it lies in the bins that hold 87.5\%, 94.9\%
 and 97.6\% of the background, respectively. Its own values are completely typical (no deposit,
 no history); SHAP correctly gives them small contributions ($-0.96$, $-0.24$, $+0.06$).
@@ -392,8 +408,8 @@ no history); SHAP correctly gives them small contributions ($-0.96$, $-0.24$, $+
 bookings with two other configurations (Table~\ref{tab:variants}).
 \begin{itemize}
 \item \textbf{Decile bins} change nothing.
-\item \textbf{Continuous sampling around the instance} produces ten different top-3 sets and
-raises agreement with SHAP to 0.47, at the cost of lower fidelity ($R^2$ 0.61) and a larger
+\item \textbf{Continuous sampling around the instance} produces eight different top-3 sets
+and raises agreement with SHAP to 0.46, at the cost of lower fidelity ($R^2$ 0.61) and a larger
 surrogate gap.
 \item We kept the default configuration in the app, documented this behaviour in its
 limitations text, and treat the comparison as evidence of the \emph{fidelity--locality
@@ -407,25 +423,25 @@ trade-off} described for tabular LIME \cite{garreau2020,visani2022}.
 \toprule
 Configuration & Median $R^2$ & $R^2$ range & Top-3 agr. & Median gap & Distinct top-3 sets\\
 \midrule
-Quartile bins (default, app) & 0.795 & 0.74--0.83 & 0.353 & 0.698 & 1\\
-Decile bins & 0.776 & 0.72--0.80 & 0.353 & 0.615 & 1\\
-Continuous, around instance & 0.608 & 0.53--0.63 & 0.473 & 1.178 & 10\\
+Quartile bins (default, app) & 0.795 & 0.71--0.83 & 0.353 & 0.640 & 1\\
+Decile bins & 0.776 & 0.70--0.81 & 0.353 & 0.603 & 1\\
+Continuous, around instance & 0.609 & 0.53--0.64 & 0.460 & 1.080 & 8\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Seed stability}
-For the booking with median LIME fidelity (test index 22,732), LIME was run with seeds 0--4,
+For the booking with median LIME fidelity (test index 5,569), LIME was run with seeds 0--4,
 each with a fresh explainer (Figure~\ref{fig:seed}).
 \begin{itemize}
 \item \textbf{Top-3 set:} identical across all seeds (mean pairwise Jaccard 1.0), and in the
 same order.
-\item \textbf{Top-5 set:} Jaccard 0.77, with lower-ranked features trading places.
-\item \textbf{Weights of the top features:} the coefficient of variation is about 1--5\%
-(e.g.\ deposit type $-7.00\pm0.10$).
-\item \textbf{Signs:} 81\% of features keep the same sign in every run. The sign flips occur
-only for near-zero weights.
-\item \textbf{$R^2$:} varies between 0.773 and 0.794.
+\item \textbf{Top-5 set:} Jaccard 0.80, with lower-ranked features trading places.
+\item \textbf{Weights of the top features:} the coefficient of variation is 1.4--5.8\%
+(e.g.\ deposit type $-7.08\pm0.10$).
+\item \textbf{Signs:} 19 of 21 features (90\%) keep the same sign in every run. The two that
+flip, adults and babies, have average weights near zero ($|\bar w|<0.02$).
+\item \textbf{$R^2$:} varies between 0.788 and 0.805.
 \end{itemize}
 LIME is therefore \emph{stable} here, but stability is not correctness. It is stable precisely
 because it keeps measuring the same population-level contrast, the same effect that makes it
@@ -488,8 +504,10 @@ error.
 \item \textbf{Reproducibility.} The data download is verified by hash and every random step is
 seeded.
 \item \textbf{Automated tests.} \texttt{pytest} with Streamlit's \texttt{AppTest} covers SHAP
-additivity, LIME seeing the same $f(x)$, the validation rules, the end-to-end form flow and the
-no-training guarantee.
+additivity, LIME seeing the same $f(x)$, the saved LIME explainer being used, repeatable
+explanations, the validation rules, the end-to-end form flow and the no-training guarantee.
+\item \textbf{Continuous integration.} A GitHub Actions workflow installs the pinned
+dependencies on a fresh Ubuntu machine and runs the tests on every push.
 \item \textbf{Browser checks.} Both the local and the deployed app were exercised in Chrome
 DevTools: valid input, out-of-range input and zero-night input.
 \end{itemize}

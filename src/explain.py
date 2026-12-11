@@ -5,6 +5,7 @@ trees, or its cancellation probability for a random forest (TreeSHAP's native
 output for each). Both work on the encoded matrix, which has exactly one column
 per original feature, so every attribution maps back to an input field.
 """
+import copy
 import json
 from pathlib import Path
 
@@ -57,9 +58,11 @@ class Explainer:
 
     def lime(self, seed=0, kernel_width=None):
         key = (seed, kernel_width)
-        if key not in self._lime:  # a fresh explainer per seed: LIME's RNG advances per call
+        if key not in self._lime:
             self._lime[key] = make_lime(self.background, self.cat_names, seed, kernel_width)
-        return self._lime[key]
+        # LIME's RNG advances with every call; a copy restarts it, so the same booking and
+        # seed always give the same explanation, whatever was explained before.
+        return copy.deepcopy(self._lime[key])
 
     def explain(self, x_raw: pd.DataFrame, seed=0, num_samples=5000, kernel_width=None):
         z = self.prep.transform(x_raw[FEATURES])[FEATURES].to_numpy(dtype=float)
