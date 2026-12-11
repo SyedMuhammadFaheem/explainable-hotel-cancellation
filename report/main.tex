@@ -46,8 +46,8 @@ attributed to the 21 original input fields. SHAP reconstructs the model output e
 absolute error $1.4\times10^{-14}$). LIME reaches a mean weighted $R^2$ of 0.79 on 50 random
 test bookings, yet top-3 agreement with SHAP is only 0.35. We trace this disagreement to
 LIME's discretised sampling, which contrasts the very common value of a feature with its rare,
-high-impact values. The result is near-identical LIME explanations across bookings that are
-also perfectly stable across random seeds.
+high-impact values. As a result, LIME gives nearly the same explanation for every booking, and
+that explanation changes little across random seeds.
 \end{abstract}
 
 \section{Problem and data}
@@ -89,8 +89,8 @@ Field & Evidence & Decision\\
 
 \paragraph{Duplicates and the group-aware split.} The raw file has 31,994 exact duplicate rows,
 mostly group bookings entered once per room. Deduplicating would delete real bookings and
-change the class balance from 37\% to 28.5\%. Most strikingly, non-refundable bookings would
-shrink from 14,587 to 986. Instead, every set of identical feature rows becomes one group, and
+change the class balance from 37\% to 28.5\%. Non-refundable bookings alone would shrink from
+14,587 to 986. Instead, every set of identical feature rows becomes one group, and
 all splits are made by group (\texttt{StratifiedGroupKFold}). Identical bookings therefore
 never sit on both sides of a train/test or CV split, and the real booking mix is preserved.
 
@@ -105,7 +105,7 @@ babies, repeated guest, previous cancellations, previous non-cancelled bookings,
 waiting list, average daily rate, special requests). A stratified group split gives 94,848
 training and 23,711 test bookings, both with a 37.26\% cancellation rate.
 
-\paragraph{EDA highlights} (Figure~\ref{fig:eda}).
+\paragraph{Main EDA findings} (Figure~\ref{fig:eda}).
 \begin{itemize}
 \item Cancellation rises steeply with lead time.
 \item It falls with every special request: 48\% with none, 5\% with five.
@@ -126,30 +126,23 @@ of bookings). This matters for LIME in Section~\ref{sec:cases}.
 
 \paragraph{Pipelines.} All preprocessing lives inside a scikit-learn \texttt{Pipeline} that is
 refit within every CV fold, so no statistic from a validation or test fold is ever used for
-fitting.
-\begin{itemize}
-\item \textbf{Tree models.} An ordinal encoder for the categoricals plus the raw numerics:
-\emph{one column per original feature}, which is what makes the explanations map 1:1 back to
-the inputs. LightGBM uses native categorical splits on those columns, passed as a fit
-parameter (Section~\ref{sec:deploy}).
-\item \textbf{Logistic regression.} One-hot encoding plus standardised numerics.
-\end{itemize}
+fitting. For the tree models, an ordinal encoder handles the categoricals and the numerics pass
+through unchanged. This gives one column per original feature, so the explanations map 1:1 back
+to the inputs. LightGBM uses native categorical splits on those columns, passed as a fit
+parameter (Section~\ref{sec:deploy}). Logistic regression uses one-hot encoding and
+standardised numerics.
 
 \paragraph{Models and tuning.} An interpretable baseline (L2 logistic regression) was compared
 with three black-box models: LightGBM, XGBoost and Random Forest. Each was tuned with Optuna's
 TPE sampler (seed 42), maximising mean PR-AUC under 5-fold \texttt{StratifiedGroupKFold} on the
-training split only.
-\begin{itemize}
-\item \textbf{Budgets:} 25 trials (LR), 50 (LightGBM, including one trial lost when the session
-was interrupted), 50 (XGBoost) and 20 (RF).
-\item \textbf{Search spaces:} the LR inverse regularisation $C\in[10^{-3},10^{2}]$; for the
-boosted models, trees (100--1000), learning rate, leaves or depth, minimum child size,
-row/column subsampling and L2 penalty; for RF, trees, depth, minimum leaf size and feature
-fraction.
-\item \textbf{Records:} every trial is stored in \nolinkurl{experiments/optuna.db} and exported to
-\nolinkurl{trials_<model>.csv}; each run also appends a provenance record (git commit, seeds,
-library versions, data hash) to \texttt{runs.jsonl}.
-\end{itemize}
+training split only. Logistic regression had 25 trials, LightGBM 50 (one of them lost when the
+session was interrupted), XGBoost 50 and Random Forest 20. For logistic regression we searched
+the inverse regularisation $C\in[10^{-3},10^{2}]$. For the boosted models we searched the number
+of trees (100--1000), learning rate, leaves or depth, minimum child size, row and column
+subsampling and the L2 penalty; for the random forest, the number of trees, depth, minimum leaf
+size and feature fraction. Every trial is stored in \nolinkurl{experiments/optuna.db} and
+exported to \nolinkurl{trials_<model>.csv}, and each run appends a provenance record (git commit,
+seeds, library versions, data hash) to \texttt{runs.jsonl}.
 
 \begin{table}[H]\centering\small
 \caption{Cross-validated results (training split, grouped 5-fold, mean $\pm$ s.d.).}
@@ -168,12 +161,8 @@ XGBoost & 50 & $0.853\pm0.004$ & $0.878\pm0.004$\\
 
 \paragraph{Model choice.} LightGBM has the best CV score on both metrics and the smallest
 fold-to-fold variance (Table~\ref{tab:cv}). Its lead over XGBoost (0.004 PR-AUC, about one
-standard deviation) is modest, so the choice also rests on deployment properties:
-\begin{itemize}
-\item exact TreeSHAP with native categorical splits;
-\item a 6.4\,MB model file;
-\item no XGBoost dependency in the app.
-\end{itemize}
+standard deviation) is modest, so the choice also rests on deployment: LightGBM supports exact
+TreeSHAP with native categorical splits, and its 6.4\,MB model keeps XGBoost out of the app.
 Selected hyper-parameters: 900 trees, learning rate 0.033, 162 leaves, minimum child samples 9,
 subsample 0.93, column sample 0.72, $\lambda=0.39$. The best boosted configurations sit near the
 top of the tree-count range, so a wider search might add a little. Given the flat response
@@ -182,14 +171,10 @@ surface, we expect such gains to be in the third decimal place.
 \paragraph{Held-out test performance.} The decision threshold of each model was chosen to
 maximise F1 on out-of-fold training predictions (0.345 for LightGBM), never on the test set.
 Each tuned model was then refit on the full training split and evaluated \emph{once} on the
-test split (Table~\ref{tab:test}).
-\begin{itemize}
-\item \textbf{LightGBM confusion matrix:} 12,518 true negatives, 2,359 false positives,
-2,020 false negatives and 6,814 true positives.
-\item \textbf{Calibration:} the probabilities are well calibrated (Brier 0.124;
-Figure~\ref{fig:rel}), so no post-hoc calibration was applied, which would
-also have prevented exact TreeSHAP.
-\end{itemize}
+test split (Table~\ref{tab:test}). LightGBM's confusion matrix has 12,518 true negatives, 2,359
+false positives, 2,020 false negatives and 6,814 true positives. Its probabilities are well
+calibrated (Brier 0.124; Figure~\ref{fig:rel}), so we did not apply post-hoc calibration, which
+would also have ruled out exact TreeSHAP.
 
 \begin{table}[H]\centering\small
 \caption{Held-out test set (23,711 bookings), each model at its own out-of-fold F1 threshold.}
@@ -227,26 +212,21 @@ precision (0.743 vs 0.764) the model catches about 10 percentage points more of 
 that will actually cancel (recall 0.771 vs 0.669).
 
 \paragraph{What the black box learns.} Figure~\ref{fig:global} compares LightGBM's mean
-$|\text{SHAP}|$ with the largest absolute logistic-regression coefficient per feature.
-\begin{itemize}
-\item \textbf{Same top driver:} deposit type is first for both models.
-\item \textbf{Different emphasis:} LightGBM ranks special requests (0.59) and lead time (0.57)
-next, then previous cancellations (0.52). Logistic regression puts previous cancellations
-(2.50) and previous non-cancelled bookings (0.72) right after deposit type.
-\item \textbf{Shape of the effects:} these history features act as a sharp step between 0 and
-1 (Section~\ref{sec:cases}), which a single linear coefficient on a standardised count
-captures only crudely. Lead time also has a strongly graded effect: the cancellation rate rises
-from 9.7\% for bookings made within a week to 67.7\% for bookings made over a year ahead. The
-tree model represents such shapes directly; the linear model would need manual feature
-engineering.
-\end{itemize}
+$|\text{SHAP}|$ with the largest absolute logistic-regression coefficient per feature. Deposit
+type is the top feature for both models. After it, LightGBM ranks special requests (0.59) and
+lead time (0.57), then previous cancellations (0.52), while logistic regression puts previous
+cancellations (2.50) and previous non-cancelled bookings (0.72) next. The history features act
+as a sharp step between 0 and 1 (Section~\ref{sec:cases}), which a single linear coefficient on
+a standardised count captures only roughly. Lead time has a graded effect: the cancellation rate
+rises from 9.7\% for bookings made within a week to 67.7\% for bookings made over a year ahead.
+The tree model can represent these shapes directly, while the linear model would need
+hand-made features.
 
-\paragraph{Verdict.} The gain is consistent, well outside CV noise, and operationally
-meaningful, so we judge it worth giving up built-in interpretability. The loss is also partly
-recovered: TreeSHAP gives exact additive attributions for every prediction. Two caveats temper
-this conclusion. First, logistic regression remains the better choice where a regulator
-requires a fixed, globally auditable formula. Second, Section~\ref{sec:eval} shows that
-post-hoc explanations are not equally trustworthy.
+\paragraph{Verdict.} The gain is well outside CV noise and matters in practice, so we judge it
+worth giving up built-in interpretability, especially since TreeSHAP gives exact additive
+attributions for every prediction. Logistic regression is still the better choice where a
+regulator requires a fixed, globally auditable formula, and Section~\ref{sec:eval} shows that
+the two post-hoc explanations are not equally trustworthy.
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.95\linewidth]{global_importance.png}
@@ -265,39 +245,27 @@ f(x)=\log\frac{P(\text{cancel}\mid x)}{1-P(\text{cancel}\mid x)},
 the raw margin of the LightGBM model, evaluated on the encoded matrix that has one column per
 original feature.
 
-\begin{itemize}
-\item \textbf{SHAP.} \texttt{shap.TreeExplainer} with path-dependent TreeSHAP (exact, native
-categorical support).
-  \begin{itemize}
-  \item Reports the baseline $\phi_0=E[f(X)]$ ($-0.156$ log-odds, i.e.\ 46.1\%).
-  \item Reports the reconstructed output $\phi_0+\sum_j\phi_j$ and its absolute error against
-  $f(x)$.
-  \item Log-odds was chosen deliberately: SHAP's probability output requires interventional
-  TreeSHAP, which currently mishandles LightGBM categorical splits (shap issue \#5363).
-  \end{itemize}
-\item \textbf{LIME.} \texttt{LimeTabularExplainer} in \emph{regression} mode, with a
-prediction function that returns $f(x)$, so LIME fits the same log-odds rather than a
-probability.
-  \begin{itemize}
-  \item Uses all 21 features, LIME's default quartile discretisation, categorical names for
-  readable rules, 5,000 perturbation samples and a 5,000-row training background.
-  \item Reports the weighted $R^2$ of the ridge surrogate (local fidelity), the black-box value
-  $f(x)$ and the surrogate's prediction at $x$.
-  \item LIME's random state advances with every call, so each explanation starts from a copy
-  of the saved explainer: the same booking always gets the same explanation, whatever was
-  explained before. The seed test builds one explainer per seed.
-  \end{itemize}
-\item \textbf{Agreement.}
-  \begin{itemize}
-  \item Features are ranked by $|\phi_j|$ and by $|w_j|$. Top-3 agreement is
-  $|T_3^{\text{SHAP}}\cap T_3^{\text{LIME}}|/3$ \cite{krishna2022}.
-  \item Directional agreement is the share of shared top-3 features whose SHAP value and LIME
-  weight have the same sign. We also report the stricter form that divides by 3.
-  \item Signs are comparable because a discretised LIME weight measures ``being in this bin
-  versus a typical bin'', a contribution relative to the population just as $\phi_j$ is
-  relative to $E[f(X)]$.
-  \end{itemize}
-\end{itemize}
+For SHAP we use \texttt{shap.TreeExplainer} with path-dependent TreeSHAP, which is exact and
+supports categorical splits. It reports the baseline $\phi_0=E[f(X)]$ ($-0.156$ log-odds, i.e.\
+46.1\%), the reconstructed output $\phi_0+\sum_j\phi_j$ and its absolute error against $f(x)$.
+We work in log-odds because SHAP's probability output needs interventional TreeSHAP, which
+currently mishandles LightGBM categorical splits (shap issue \#5363).
+
+For LIME we use \texttt{LimeTabularExplainer} in regression mode with a prediction function that
+returns $f(x)$, so LIME fits the same log-odds as SHAP. It uses all 21 features, LIME's default
+quartile discretisation, categorical names for readable rules, 5,000 perturbation samples and a
+5,000-row training background. It reports the weighted $R^2$ of the ridge surrogate (local
+fidelity), the black-box value $f(x)$ and the surrogate's prediction at $x$. LIME's random state
+advances with every call, so each explanation starts from a copy of the saved explainer and the
+same booking always gets the same explanation, whatever was explained before. The seed test
+builds one explainer per seed.
+
+To compare the two, features are ranked by $|\phi_j|$ and by $|w_j|$, and top-3 agreement is
+$|T_3^{\text{SHAP}}\cap T_3^{\text{LIME}}|/3$ \cite{krishna2022}. Directional agreement is the
+share of shared top-3 features whose SHAP value and LIME weight have the same sign; we also
+report the stricter form that divides by 3. The signs are comparable because a discretised LIME
+weight measures ``being in this bin versus a typical bin'', a contribution relative to the
+population in the same way that $\phi_j$ is relative to $E[f(X)]$.
 
 \subsection{Evaluation on random test bookings}
 The brief asks for 30 observations in one section and refers to 50 in another. We drew 50
@@ -322,22 +290,18 @@ Sign agreement / 3 & 0.353 & 0.333 & 0.356 & 0.333\\
 \end{tabular}
 \end{table}
 
-\paragraph{How to read Table~\ref{tab:eval}.}
-\begin{itemize}
-\item \textbf{SHAP is exact} to floating-point precision.
-\item \textbf{LIME fits well, but in a narrow band:} $R^2$ is only between 0.71 and 0.83, with
-no genuinely low-fidelity case.
-\item \textbf{The surrogate still misses at the booking itself:} the median gap is 0.64
-log-odds, and 17 of the 50 bookings are off by more than 1. A good \emph{neighbourhood} $R^2$
-does not guarantee a faithful explanation \emph{at the instance}.
-\item \textbf{Agreement is low and almost constant:} 47 of 50 bookings share exactly one top-3
-feature, and in 49 of 50 that feature is deposit type. Directional agreement is therefore
-trivially 1.0 (both methods say ``no deposit lowers risk'') and should not be over-read.
-\item \textbf{Most frequent SHAP top-3 features:} deposit type (49 bookings), special requests
-(31), lead time (21) and market segment (20).
-\item \textbf{LIME's top 3:} deposit type, previous cancellations and previous non-cancelled
-bookings for \emph{every} booking.
-\end{itemize}
+SHAP reconstructs the model output to floating-point precision. LIME fits well within a narrow
+band: $R^2$ lies between 0.71 and 0.83, and no booking has a genuinely low fit. The surrogate
+still misses at the booking itself, with a median gap of 0.64 log-odds and 17 of the 50
+bookings off by more than 1, so a good neighbourhood $R^2$ does not guarantee a faithful
+explanation at the instance.
+
+Agreement is low and almost constant. In 47 of 50 bookings the two top-3 lists share exactly
+one feature, and deposit type is shared in 49 of the 50. The directional agreement of 1.0
+therefore only says that both methods see ``no deposit'' as lowering the risk. SHAP's most
+frequent top-3 features are deposit type (49 bookings), special requests (31), lead time (21)
+and market segment (20). LIME's top 3 is deposit type, previous cancellations and previous
+non-cancelled bookings for every booking.
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{explanation_eval.png}
@@ -357,64 +321,52 @@ features; and the surrogate gap.
 at the city hotel, booked one day ahead by a repeat guest with one earlier cancellation and one
 earlier completed stay ($p=0.422$, kept). LIME $R^2=0.815$, and top-3 agreement 2/3: both rank
 previous cancellations and previous non-cancelled bookings, with the same signs.
-\begin{itemize}
-\item \textbf{Why they agree:} the shared features sit in \emph{rare} bins (previous
-cancellations $>0$: 5.1\% of the background; previous non-cancelled bookings $>0$: 2.4\%). Both
-methods then measure the same contrast with the typical booking, and they agree on direction
-and roughly on size ($\phi=+4.07$ vs $w=+5.30$; $\phi=-1.13$ vs $w=-2.35$). The ICE curve
-confirms the effect: one earlier cancellation moves $f$ from $-3.23$ to $-0.32$.
-\item \textbf{Still not the same explanation:} SHAP's third feature is the one-day lead time
+
+The two shared features sit in rare bins (previous cancellations $>0$: 5.1\% of the background;
+previous non-cancelled bookings $>0$: 2.4\%), so both methods measure the same contrast with
+the typical booking. They agree on direction and roughly on size ($\phi=+4.07$ vs $w=+5.30$;
+$\phi=-1.13$ vs $w=-2.35$), and the ICE curve shows the effect: one earlier cancellation moves
+$f$ from $-3.23$ to $-0.32$. The third features differ. SHAP picks the one-day lead time
 ($\phi=-1.50$), while LIME ranks deposit type first ($w=-7.06$, against $\phi=-0.55$), the
-recurring common-bin effect described in Case~3.
-\item \textbf{Good $R^2$, poor fit at the instance:} the surrogate predicts $-2.23$ where the
-model outputs $-0.32$, a gap of 1.9 log-odds. The highest neighbourhood fidelity in the sample
-coexists with one of the largest errors at the booking itself.
-\end{itemize}
+common-bin effect discussed in Case~3. The surrogate also predicts $-2.23$ where the model
+outputs $-0.32$. This gap of 1.9 log-odds is the second largest of the 50, although the
+booking's $R^2$ ranks seventh.
 
 \paragraph{Case 2: lowest LIME fidelity.} A seven-night half-board \emph{contract} booking at
 the resort hotel, 98 days ahead, EUR 144.5 per night, one special request ($p=0.033$, kept).
 LIME $R^2=0.714$, the minimum observed, with a surrogate gap of 0.68 log-odds.
-\begin{itemize}
-\item \textbf{The cause is a steep step:} the ICE curve for previous cancellations jumps from
-$-3.38$ to $+5.23$ log-odds when the value goes from 0 to 1. LIME's perturbations frequently
-switch this feature (and deposit type) to its rare high-risk value, producing huge output
-swings that a linear surrogate on binary features cannot match.
-\item \textbf{A rare profile:} the booking's strongest own driver according to SHAP is the
-contract customer type ($\phi=-0.81$), a category held by only 3.5\% of the background. Its
-low risk comes from a combination of uncommon values that the surrogate cannot represent
-additively.
-\item \textbf{Kernel width does not help:} $R^2$ stays between 0.67 and 0.72 at every width,
-so the problem is the sampling design, not the neighbourhood size.
-\end{itemize}
+
+The low fit comes from a steep step. The ICE curve for previous cancellations jumps from
+$-3.38$ to $+5.23$ log-odds when the value goes from 0 to 1. LIME's perturbations often switch
+this feature, and deposit type, to their rare high-risk values, which causes large output swings
+that a linear surrogate on binary features cannot match. The booking also has an unusual
+profile: its strongest driver according to SHAP is the contract customer type ($\phi=-0.81$), a
+category held by only 3.5\% of the background, and its low risk comes from a combination of
+uncommon values that the surrogate cannot represent additively. Changing the kernel width does
+not help ($R^2$ stays between 0.67 and 0.72 at every width), which points to the sampling design
+as the cause.
 
 \paragraph{Case 3: substantial disagreement despite good fidelity.} The booking is a
 city-hotel online-agency booking, lead time 206 days, 14 nights, rate EUR 163, no special
 requests ($p=0.861$, cancelled). LIME $R^2=0.829$ and the surrogate is close at the instance
 (gap 0.08), yet top-3 agreement is only 1/3.
-\begin{itemize}
-\item \textbf{The two methods rank different drivers:} SHAP attributes the high risk to the
-long stay (+0.78) and the absence of special requests (+0.74), with deposit type as the one
-shared feature. LIME instead ranks deposit type ($w=-7.13$), previous cancellations ($-5.33$)
-and previous non-cancelled bookings ($+2.42$).
-\item \textbf{The instance sits in common bins:} it lies in the bins that hold 87.5\%, 94.9\%
-and 97.6\% of the background, respectively. Its own values are completely typical (no deposit,
-no history); SHAP correctly gives them small contributions ($-0.96$, $-0.24$, $+0.06$).
-\item \textbf{So LIME's large weights describe something else:} they describe how much
-\emph{other} bookings would differ (non-refundable deposits, prior cancellations), not why
-\emph{this} booking is risky.
-\end{itemize}
+
+SHAP attributes the high risk mainly to the long stay (+0.78) and the absence of special
+requests (+0.74), with deposit type as the one shared feature. LIME ranks deposit type
+($w=-7.13$), previous cancellations ($-5.33$) and previous non-cancelled bookings ($+2.42$). For
+these three features the booking sits in the bins that hold 87.5\%, 94.9\% and 97.6\% of the
+background. Its own values are typical (no deposit, no history), and SHAP gives them smaller
+contributions ($-0.96$, $-0.24$, $+0.06$). LIME's large weights therefore measure how much the
+rarer bookings in other bins differ (non-refundable deposits, prior cancellations), and say
+little about why this booking is risky.
 
 \paragraph{Configuration check.} To confirm the mechanism we re-ran LIME on the same 50
-bookings with two other configurations (Table~\ref{tab:variants}).
-\begin{itemize}
-\item \textbf{Decile bins} change nothing.
-\item \textbf{Continuous sampling around the instance} produces eight different top-3 sets
-and raises agreement with SHAP to 0.46, at the cost of lower fidelity ($R^2$ 0.61) and a larger
-surrogate gap.
-\item We kept the default configuration in the app, documented this behaviour in its
-limitations text, and treat the comparison as evidence of the \emph{fidelity--locality
-trade-off} described for tabular LIME \cite{garreau2020,visani2022}.
-\end{itemize}
+bookings with two other configurations (Table~\ref{tab:variants}). Decile bins change nothing.
+Continuous sampling around the instance produces eight different top-3 sets and raises
+agreement with SHAP to 0.46, but fidelity drops ($R^2$ 0.61) and the surrogate gap grows. We
+kept the default configuration in the app, described this behaviour in its limitations text,
+and read the comparison as an example of the fidelity--locality trade-off described for
+tabular LIME \cite{garreau2020,visani2022}.
 
 \begin{table}[H]\centering\small
 \caption{LIME configuration comparison on the same 50 bookings.}
@@ -432,20 +384,17 @@ Continuous, around instance & 0.609 & 0.53--0.64 & 0.460 & 1.080 & 8\\
 
 \subsection{Seed stability}
 For the booking with median LIME fidelity (test index 5,569), LIME was run with seeds 0--4,
-each with a fresh explainer (Figure~\ref{fig:seed}).
-\begin{itemize}
-\item \textbf{Top-3 set:} identical across all seeds (mean pairwise Jaccard 1.0), and in the
-same order.
-\item \textbf{Top-5 set:} Jaccard 0.80, with lower-ranked features trading places.
-\item \textbf{Weights of the top features:} the coefficient of variation is 1.4--5.8\%
-(e.g.\ deposit type $-7.08\pm0.10$).
-\item \textbf{Signs:} 19 of 21 features (90\%) keep the same sign in every run. The two that
-flip, adults and babies, have average weights near zero ($|\bar w|<0.02$).
-\item \textbf{$R^2$:} varies between 0.788 and 0.805.
-\end{itemize}
-LIME is therefore \emph{stable} here, but stability is not correctness. It is stable precisely
-because it keeps measuring the same population-level contrast, the same effect that makes it
-disagree with SHAP. At 5,000 samples, sampling noise is small next to this design effect.
+each with a fresh explainer (Figure~\ref{fig:seed}). The top-3 set was identical across all
+seeds (mean pairwise Jaccard 1.0) and in the same order. The top-5 set had a Jaccard of 0.80,
+with lower-ranked features trading places. The weights of the top features varied little
+(coefficient of variation 1.4--5.8\%, e.g.\ deposit type $-7.08\pm0.10$), and 19 of 21 features
+(90\%) kept the same sign in every run. The two that flipped, adults and babies, have average
+weights near zero ($|\bar w|<0.02$). $R^2$ ranged from 0.788 to 0.805.
+
+LIME is therefore stable for this booking. The stability comes from measuring the same
+population-level contrast each time, the same effect behind its disagreement with SHAP, so it
+says nothing about whether the explanation is right. At 5,000 samples, sampling noise is small
+next to this design effect.
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.75\linewidth]{seed_stability.png}
@@ -455,82 +404,76 @@ disagree with SHAP. At 5,000 samples, sampling noise is small next to this desig
 
 \section{Application and deployment}\label{sec:deploy}
 
-\paragraph{Interface.} A single Streamlit page (Figure~\ref{fig:app}).
+\paragraph{Interface.} The app is a single Streamlit page (Figure~\ref{fig:app}).
 \begin{itemize}
-\item \textbf{Form.} Grouped into \emph{Stay}, \emph{Guests and price} and \emph{Channel and
-history}. Categorical fields are drop-downs restricted to the training categories; numeric
+\item The form is grouped into \emph{Stay}, \emph{Guests and price} and \emph{Channel and
+history}. Categorical fields are drop-downs restricted to the training categories, and numeric
 fields have bounds taken from the training data (the daily rate is capped at its 99.9th
 percentile).
-\item \textbf{Validation.} On submit, the server checks again: known categories, numbers within
-bounds and whole where required, at least one guest and at least one night. Errors are shown
-and the run stops, so no prediction is made.
-\item \textbf{Prediction.} The predicted outcome at the out-of-fold threshold and both class
-probabilities.
-\item \textbf{Plain language.} A summary of the top risk-raising and risk-lowering details from
-SHAP and how far the methods agree, plus an always-visible list of limitations.
-\item \textbf{Explanations.} The SHAP waterfall and the LIME bar chart side by side, each with
-its diagnostics table. Every value is labelled as log-odds and also converted to a
-probability.
-\item \textbf{Agreement.} The top-3 lists, top-3 agreement and directional agreement.
+\item On submit, the server checks the input again: known categories, numbers within bounds and
+whole where required, at least one guest and at least one night. If a check fails, the errors
+are shown and no prediction is made.
+\item The prediction section shows the predicted outcome at the out-of-fold threshold and both
+class probabilities.
+\item A plain-language summary lists the details that raise and lower the risk most according
+to SHAP and how far the two methods agree, followed by a list of limitations that is always
+visible.
+\item The SHAP waterfall and the LIME bar chart are shown side by side, each with its
+diagnostics table. Every value is labelled as log-odds and also converted to a probability.
+\item The agreement section shows both top-3 lists, top-3 agreement and directional agreement.
 \end{itemize}
 
-\paragraph{Architecture.}
-\begin{itemize}
-\item \textbf{Offline (laptop).} \texttt{src/train.py} tunes, selects and saves the artifacts:
-\texttt{pipeline.joblib} (encoder and LightGBM, 6.4\,MB), \texttt{lime\_explainer.pkl}
-(the fitted LIME explainer with its learned quartile bins, 18\,KB, saved with
-\texttt{cloudpickle} because LIME's discretiser holds a lambda that the standard pickler
-rejects), \texttt{lime\_background.parquet} (the 5,000-row encoded training sample it was
-fitted on) and \texttt{metadata.json} (feature schema, categories, bounds, threshold, metrics,
-library versions, data hash and git commit).
-\item \textbf{Online (Streamlit Community Cloud).} The app loads the model and explainer
-artifacts once with \texttt{st.cache\_resource}. TreeSHAP has no fitted state beyond the
-model, so the TreeExplainer is rebuilt from the saved model in milliseconds. This is exact,
-and it avoids a 41\,MB explainer pickle that could also break across shap versions.
-\item \textbf{No retraining.} A test replaces every \texttt{fit} method with one that raises
-an error and then drives the app, proving that a prediction never trains anything.
-\item \textbf{Latency.} One full prediction with both explanations takes about 0.1\,s.
-\end{itemize}
+\paragraph{Architecture.} Offline, on a laptop, \texttt{src/train.py} tunes, selects and saves
+the artifacts: \texttt{pipeline.joblib} (encoder and LightGBM, 6.4\,MB),
+\texttt{lime\_explainer.pkl} (the fitted LIME explainer with its learned quartile bins, 18\,KB,
+saved with \texttt{cloudpickle} because LIME's discretiser holds a lambda that the standard
+pickler rejects), \texttt{lime\_background.parquet} (the 5,000-row encoded training sample it
+was fitted on) and \texttt{metadata.json} (feature schema, categories, bounds, threshold,
+metrics, library versions, data hash and git commit).
+
+Online, on Streamlit Community Cloud, the app loads the model and explainer artifacts once with
+\texttt{st.cache\_resource}. TreeSHAP has no fitted state beyond the model, so the TreeExplainer
+is rebuilt from the saved model in milliseconds. This is exact and avoids a 41\,MB explainer
+pickle that could also break across shap versions. A test replaces every \texttt{fit} method
+with one that raises an error and then drives the app, which checks that a prediction never
+trains anything. One full prediction with both explanations takes about 0.1\,s.
 
 \paragraph{Basic MLOps.}
 \begin{itemize}
-\item \textbf{Version control.} Everything is in Git: code, the Optuna study, trial CSVs,
-provenance records and model artifacts.
-\item \textbf{Pinned environments.} \texttt{requirements.txt} pins the app runtime exactly;
-\nolinkurl{requirements-dev.txt} adds the training and test tools. Python 3.12 is pinned locally
-and in the cloud.
-\item \textbf{Fail-loud loading.} The app turns scikit-learn's version-mismatch warning into an
-error.
-\item \textbf{Reproducibility.} The data download is verified by hash and every random step is
-seeded.
-\item \textbf{Automated tests.} \texttt{pytest} with Streamlit's \texttt{AppTest} covers SHAP
-additivity, LIME seeing the same $f(x)$, the saved LIME explainer being used, repeatable
-explanations, the validation rules, the end-to-end form flow and the no-training guarantee.
-\item \textbf{Continuous integration.} A GitHub Actions workflow installs the pinned
-dependencies on a fresh Ubuntu machine and runs the tests on every push.
-\item \textbf{Browser checks.} Both the local and the deployed app were exercised in Chrome
-DevTools: valid input, out-of-range input and zero-night input.
+\item Everything is in Git: code, the Optuna study, trial CSVs, provenance records and model
+artifacts.
+\item \texttt{requirements.txt} pins the app runtime exactly, and
+\nolinkurl{requirements-dev.txt} adds the training and test tools. Python 3.12 is pinned
+locally and in the cloud.
+\item The app turns scikit-learn's version-mismatch warning into an error, so a mismatched
+environment fails at load time.
+\item The data download is verified by hash and every random step is seeded.
+\item \texttt{pytest} with Streamlit's \texttt{AppTest} covers SHAP additivity, LIME seeing the
+same $f(x)$, use of the saved LIME explainer, repeatable explanations, the validation rules, the
+form flow from input to output, and the no-training check.
+\item A GitHub Actions workflow installs the pinned dependencies on a fresh Ubuntu machine and
+runs the tests on every push.
+\item Both the local and the deployed app were tested in Chrome DevTools with valid input,
+out-of-range input and zero-night input.
 \end{itemize}
 
 \paragraph{Challenges and resolutions.} The full log is in
-\texttt{docs/deployment\_log.md}. The most significant problems:
+\texttt{docs/deployment\_log.md}. The main problems were:
 \begin{enumerate}
-\item \textbf{Hosting.} Hugging Face Spaces no longer offers free Docker or Gradio CPU Spaces,
-so we moved to Streamlit Community Cloud.
-\item \textbf{LightGBM categoricals.} Passing \texttt{categorical\_feature} to the
-\texttt{LGBMClassifier} constructor is \emph{silently ignored}. Detected by inspecting the
-booster dump; fixed by routing it as a fit parameter through the pipeline and
-\texttt{cross\_validate}.
-\item \textbf{SHAP scale.} SHAP's probability-scale explainer is incorrect for categorical
-splits, so both methods explain log-odds instead.
-\item \textbf{Python version.} shap 0.54 needs Python $\geq$3.12 while the cloud form defaults
-to 3.14. We pinned 3.12 everywhere, because pickled models must load under the versions that
-saved them.
-\item \textbf{Interrupted tuning.} The tuning run was cut off mid-study; SQLite-backed Optuna
-storage let it resume without losing trials.
-\item \textbf{Dependency weight.} XGBoost's large Linux wheel was kept out of the runtime
-requirements. A clean environment installed from \texttt{requirements.txt} alone was shown to
-serve the app before deploying.
+\item Hugging Face Spaces no longer offers free Docker or Gradio CPU Spaces, so we moved to
+Streamlit Community Cloud.
+\item Passing \texttt{categorical\_feature} to the \texttt{LGBMClassifier} constructor is
+silently ignored. We found this by inspecting the booster dump and fixed it by passing it as a
+fit parameter through the pipeline and \texttt{cross\_validate}.
+\item SHAP's probability-scale explainer is incorrect for categorical splits, so both methods
+explain log-odds instead.
+\item shap 0.54 needs Python $\geq$3.12, while the cloud form defaults to 3.14. We pinned 3.12
+everywhere, because pickled models must load under the versions that saved them.
+\item The tuning run was cut off mid-study. SQLite-backed Optuna storage let it resume without
+losing trials.
+\item XGBoost's large Linux wheel was kept out of the runtime requirements. Before deploying, we
+checked that a clean environment installed from \texttt{requirements.txt} alone could serve the
+app.
 \end{enumerate}
 
 \begin{figure}[H]\centering
@@ -543,17 +486,16 @@ explanation for the same booking (right).}
 
 \section{Limitations}
 \begin{itemize}
-\item \textbf{Associations, not causes.} The explanations describe the model, not causal
-effects; changing a booking detail will not necessarily change guest behaviour.
-\item \textbf{Old, narrow data.} The data cover two Portuguese hotels in 2015--2017, and the
-temporal test shows clear drift.
-\item \textbf{The \texttt{adr} field.} We treat the daily rate as the booked rate, but it may be
-revised after booking.
-\item \textbf{LIME on this data.} With zero-inflated and dominant-category features, LIME
-reports population-level contrasts. Its high $R^2$ should not be read as instance-level
-faithfulness.
-\item \textbf{Path-dependent TreeSHAP.} It conditions through the tree structure. Correlated
-features can share credit in ways that differ from an interventional definition.
+\item The explanations describe what the model associates with cancellation. They are not
+causal: changing a booking detail will not necessarily change guest behaviour.
+\item The data cover two Portuguese hotels in 2015--2017, and the temporal test shows clear
+drift.
+\item We treat the daily rate (\texttt{adr}) as the booked rate, but it may be revised after
+booking.
+\item With zero-inflated and dominant-category features, LIME reports population-level
+contrasts, so its high $R^2$ should not be read as faithfulness at the instance.
+\item Path-dependent TreeSHAP conditions through the tree structure, so correlated features can
+share credit in ways that differ from an interventional definition.
 \end{itemize}
 
 \section{Links and team notes}
@@ -565,7 +507,7 @@ sleep page appears, click ``Yes, get this app back up!'' and wait about a minute
 
 \paragraph{Individual contributions.}
 \begin{itemize}
-\item \textbf{Syed Muhammad Faheem (36381), lead.} Implementation and deployment end to end:
+\item \textbf{Syed Muhammad Faheem (36381), lead.} All implementation and deployment:
 data pipeline and leakage audit, model training and hyper-parameter tuning, the LIME/SHAP
 explanation pipeline and its evaluation code, the Streamlit application, testing
 infrastructure, GitHub repository and Streamlit Cloud deployment.
@@ -574,9 +516,17 @@ analysis of the explanation evaluation and representative cases, report writing,
 of the application.
 \end{itemize}
 
-\paragraph{Declaration of AI tools.} We used light AI guidance (Claude) for dataset research,
-model comparisons and automation tasks. All modelling decisions, results and conclusions were
-reviewed and approved by the team.
+\paragraph{Declaration of AI tools.} We used an AI assistant (Claude) in this project.
+\begin{itemize}
+\item \emph{Done with AI.} Most of the code files were written by AI. The models were trained
+and tuned locally with automated scripts, and the results of the different models were
+extracted and compared with the help of AI.
+\item \emph{Done manually by the team.} Research on dataset exploration, problem selection and
+refinement, and data cleaning; choosing the combination of models; strategy and pipeline
+planning; control of the deployment and the structural decisions; understanding the model
+results and the final verdict on what to include and exclude; research on how the work could be
+improved; and confirming that the results were satisfactory.
+\end{itemize}
 
 \begin{thebibliography}{9}\small
 \bibitem{antonio2019} N.~Antonio, A.~de~Almeida, L.~Nunes. Hotel booking demand datasets.
