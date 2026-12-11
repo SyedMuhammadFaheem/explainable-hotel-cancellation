@@ -1,5 +1,7 @@
 # Hotel booking cancellation risk, explained
 
+[![tests](https://github.com/SyedMuhammadFaheem/explainable-hotel-cancellation/actions/workflows/tests.yml/badge.svg)](https://github.com/SyedMuhammadFaheem/explainable-hotel-cancellation/actions/workflows/tests.yml)
+
 A machine-learning web app that predicts whether a hotel booking will be cancelled and
 explains each prediction with **SHAP** and **LIME**, including diagnostics for both methods
 and how far they agree.
@@ -25,7 +27,7 @@ Explanation evaluation on 50 random test bookings (`experiments/explanation_summ
 
 | Metric | Mean | Median |
 |---|---|---|
-| LIME local fidelity (weighted R²) | 0.794 | 0.795 |
+| LIME local fidelity (weighted R²) | 0.795 | 0.795 |
 | SHAP absolute reconstruction error (log-odds) | 1.4e-14 | 1.2e-14 |
 | Top-3 feature agreement (LIME vs SHAP) | 0.353 | 0.333 |
 | Directional agreement on shared top-3 features | 1.000 | 1.000 |
