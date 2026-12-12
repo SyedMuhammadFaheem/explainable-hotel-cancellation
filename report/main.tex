@@ -98,7 +98,7 @@ never sit on both sides of a train/test or CV split, and the real booking mix is
 with a negative daily rate, or with an \texttt{Undefined} market segment or channel (831 rows).
 We imputed the four missing \texttt{children} values as 0 and merged \texttt{meal=Undefined}
 into \texttt{SC} (no meal), as the dataset paper defines them. The result is
-\textbf{118,559 bookings, 81,742 groups and 21 input features}: 8 categorical (hotel, arrival
+118,559 bookings, 81,742 groups and 21 input features: 8 categorical (hotel, arrival
 month, meal, market segment, distribution channel, reserved room type, deposit type, customer
 type) and 13 numeric (lead time, arrival day, weekend and week nights, adults, children,
 babies, repeated guest, previous cancellations, previous non-cancelled bookings, days on the
@@ -215,8 +215,8 @@ that will actually cancel (recall 0.771 vs 0.669).
 $|\text{SHAP}|$ with the largest absolute logistic-regression coefficient per feature. Deposit
 type is the top feature for both models. After it, LightGBM ranks special requests (0.59) and
 lead time (0.57), then previous cancellations (0.52), while logistic regression puts previous
-cancellations (2.50) and previous non-cancelled bookings (0.72) next. The history features act
-as a sharp step between 0 and 1 (Section~\ref{sec:cases}), which a single linear coefficient on
+cancellations (2.50) and previous non-cancelled bookings (0.72) next. The history features have
+a sharp step between 0 and 1 (Section~\ref{sec:cases}), which a single linear coefficient on
 a standardised count captures only roughly. Lead time has a graded effect: the cancellation rate
 rises from 9.7\% for bookings made within a week to 67.7\% for bookings made over a year ahead.
 The tree model can represent these shapes directly, while the linear model would need
@@ -269,7 +269,7 @@ population in the same way that $\phi_j$ is relative to $E[f(X)]$.
 
 \subsection{Evaluation on random test bookings}
 We drew 50 bookings from distinct test groups (seed 42). The first 30 are the main
-evaluation, and all 50 serve as a robustness check (Table~\ref{tab:eval},
+evaluation, and all 50 are a robustness check (Table~\ref{tab:eval},
 Figure~\ref{fig:evalfig}). The representative cases and the seed check come from the 30.
 
 \begin{table}[H]\centering\small
@@ -291,7 +291,7 @@ Sign agreement / 3 & 0.356 & 0.333 & 0.353 & 0.333\\
 \end{table}
 
 SHAP reconstructs the model output to floating-point precision. LIME fits well within a narrow
-band: $R^2$ lies between 0.71 and 0.82, and no booking has a genuinely low fit. The surrogate
+band: $R^2$ lies between 0.71 and 0.82, and no booking has a low fit. The surrogate
 still misses at the booking itself, with a median gap of 0.65 log-odds and 12 of the 30
 bookings off by more than 1, so a good neighbourhood $R^2$ does not guarantee a faithful
 explanation at the instance.
@@ -396,10 +396,9 @@ was the top-5 set (Jaccard 1.0). The weights of the top three features varied li
 arrival day) have average weights near zero ($|\bar w|<0.02$). $R^2$ ranged from 0.784 to
 0.806.
 
-LIME is therefore stable for this booking. The stability comes from measuring the same
-population-level contrast each time, the same effect behind its disagreement with SHAP, so it
-says nothing about whether the explanation is right. At 5,000 samples, sampling noise is small
-next to this design effect.
+LIME is stable for this booking because every run measures the same population-level
+contrast, which is also why it disagrees with SHAP. At 5,000 samples, sampling noise is small
+next to this effect.
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.75\linewidth]{seed_stability.png}
