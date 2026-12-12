@@ -23,13 +23,14 @@ training split. The held-out test split (23,711 bookings) was evaluated once.
 | XGBoost | 0.853 ± 0.004 | 0.882 | 0.857 | 0.754 | 0.126 |
 | Random forest | 0.852 ± 0.004 | 0.881 | 0.856 | 0.746 | 0.126 |
 
-Explanation evaluation on 50 random test bookings (`experiments/explanation_summary.csv`):
+Explanation evaluation on 30 random test bookings (`experiments/explanation_summary.csv`,
+which also has a 50-booking robustness check):
 
 | Metric | Mean | Median |
 |---|---|---|
-| LIME local fidelity (weighted R²) | 0.795 | 0.795 |
-| SHAP absolute reconstruction error (log-odds) | 1.4e-14 | 1.2e-14 |
-| Top-3 feature agreement (LIME vs SHAP) | 0.353 | 0.333 |
+| LIME local fidelity (weighted R²) | 0.795 | 0.797 |
+| SHAP absolute reconstruction error (log-odds) | 1.5e-14 | 1.3e-14 |
+| Top-3 feature agreement (LIME vs SHAP) | 0.356 | 0.333 |
 | Directional agreement on shared top-3 features | 1.000 | 1.000 |
 
 ## How it works
@@ -67,7 +68,7 @@ app.py                         Streamlit app (inference + explanations only)
 src/data.py                    download (hash-checked), cleaning, group-aware split
 src/train.py                   Optuna tuning (tune) and final fit / test evaluation (finalize)
 src/explain.py                 SHAP + LIME on the same output, diagnostics, agreement
-src/evaluate_explanations.py   50-row evaluation, case analysis, seed stability, figures
+src/evaluate_explanations.py   30-row evaluation (+50-row check), cases, seed stability, figures
 notebooks/01_eda.ipynb         EDA and leakage audit
 experiments/                   Optuna study (optuna.db), trials_*.csv, cv_summary.csv,
                                test_metrics.csv, runs.jsonl, explanation results
@@ -88,7 +89,7 @@ pip install -r requirements-dev.txt
 python -m src.data                      # download + verify data, print split summary
 python -m src.train tune                # Optuna + grouped 5-fold CV (resumes from experiments/optuna.db)
 python -m src.train finalize --model lgbm
-python -m src.evaluate_explanations     # 50-row evaluation, cases, seed stability, figures
+python -m src.evaluate_explanations     # 30-row evaluation (+50-row check), cases, seed stability, figures
 pytest -q
 streamlit run app.py
 ```

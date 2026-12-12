@@ -2,9 +2,10 @@
 
     python -m src.evaluate_explanations
 
-Writes per-row results, summary statistics (all 50 rows and the first 30), the three
-representative cases with supporting evidence, the 5-seed LIME stability check, and
-the report figures.
+Draws 50 random test observations; the first 30 are the main evaluation and all 50 a
+robustness check. Writes per-row results, summary statistics for both, the three
+representative cases (from the 30) with supporting evidence, the 5-seed LIME stability
+check, and the report figures.
 """
 import copy
 import itertools
@@ -23,7 +24,7 @@ from src.data import CAT, FEATURES, NUM, ROOT, SEED, TARGET, load_clean, split  
 from src.explain import Explainer  # noqa: E402
 
 EXP, FIG = ROOT / "experiments", ROOT / "report" / "figures"
-N_EVAL, N_REPORT_ALT = 50, 30
+N_EVAL, N_MAIN = 50, 30  # the first N_MAIN of the N_EVAL rows are the main evaluation
 METRICS = ["lime_r2", "surrogate_gap", "shap_abs_error", "top3_agreement",
            "directional_agreement", "sign_agreement_k"]
 
@@ -49,7 +50,7 @@ def evaluate(ex, test):
 
 def summarise(df):
     parts = []
-    for label, d in [(f"all_{N_EVAL}", df), (f"first_{N_REPORT_ALT}", df.head(N_REPORT_ALT))]:
+    for label, d in [(f"all_{N_EVAL}", df), (f"first_{N_MAIN}", df.head(N_MAIN))]:
         s = d[METRICS].agg(["mean", "median", "std", "min", "max"]).T
         s["n"] = d[METRICS].notna().sum()
         s.insert(0, "subset", label)
@@ -229,13 +230,14 @@ def main():
     summary.to_csv(EXP / "explanation_summary.csv", index=False)
     print(summary.to_string(index=False))
 
-    cases = {k: investigate(ex, test, c) for k, c in pick_cases(df).items()}
+    main_df = df.head(N_MAIN)
+    cases = {k: investigate(ex, test, c) for k, c in pick_cases(main_df).items()}
     (EXP / "cases.json").write_text(json.dumps(cases, indent=2, default=str))
     for k, c in cases.items():
         print(k, c["test_index"], f"R2={c['lime_r2']:.3f}", c["shap_top3"], c["lime_top3"])
 
     # seed stability on the observation with median LIME fidelity (a typical case)
-    mid = df.iloc[(df.lime_r2 - df.lime_r2.median()).abs().argsort().iloc[0]]
+    mid = main_df.iloc[(main_df.lime_r2 - main_df.lime_r2.median()).abs().argsort().iloc[0]]
     W, s = seed_stability(ex, test.loc[[int(mid.test_index)]])
     W.to_csv(EXP / "seed_stability.csv")
     (EXP / "seed_stability_summary.json").write_text(
@@ -244,7 +246,7 @@ def main():
     v = lime_variants(ex, test)
     v.to_csv(EXP / "lime_variants.csv", index=False)
     print(v.to_string(index=False))
-    figures(ex, df, test, W)
+    figures(ex, main_df, test, W)
 
 
 if __name__ == "__main__":

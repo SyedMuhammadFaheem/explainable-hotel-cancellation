@@ -43,8 +43,8 @@ that keeps identical bookings on one side of every split, a tuned LightGBM model
 held-out ROC-AUC of 0.885 and PR-AUC of 0.861. The logistic-regression baseline reaches 0.840
 and 0.820. Both explainers explain the same quantity: the model's log-odds of cancellation,
 attributed to the 21 original input fields. SHAP reconstructs the model output exactly (mean
-absolute error $1.4\times10^{-14}$). LIME reaches a mean weighted $R^2$ of 0.79 on 50 random
-test bookings, yet top-3 agreement with SHAP is only 0.35. We trace this disagreement to
+absolute error $1.5\times10^{-14}$). LIME reaches a mean weighted $R^2$ of 0.80 on 30 random
+test bookings, yet top-3 agreement with SHAP is only 0.36. We trace this disagreement to
 LIME's discretised sampling, which contrasts the very common value of a feature with its rare,
 high-impact values. As a result, LIME gives nearly the same explanation for every booking, and
 that explanation changes little across random seeds.
@@ -268,50 +268,51 @@ weight measures ``being in this bin versus a typical bin'', a contribution relat
 population in the same way that $\phi_j$ is relative to $E[f(X)]$.
 
 \subsection{Evaluation on random test bookings}
-The brief asks for 30 observations in one section and refers to 50 in another. We drew 50
-bookings from distinct test groups (seed 42) and report statistics for all 50 and for the
-first 30 (Table~\ref{tab:eval}, Figure~\ref{fig:evalfig}).
+We drew 50 bookings from distinct test groups (seed 42). The first 30 are the main
+evaluation, and all 50 serve as a robustness check (Table~\ref{tab:eval},
+Figure~\ref{fig:evalfig}). The representative cases and the seed check come from the 30.
 
 \begin{table}[H]\centering\small
 \caption{Explanation diagnostics on random test bookings (log-odds scale).}
 \label{tab:eval}
 \begin{tabular}{lcccc}
 \toprule
-& \multicolumn{2}{c}{All 50} & \multicolumn{2}{c}{First 30}\\
+& \multicolumn{2}{c}{30 bookings (main)} & \multicolumn{2}{c}{All 50 (robustness)}\\
 Metric & Mean & Median & Mean & Median\\
 \midrule
-LIME weighted $R^2$ & 0.795 & 0.795 & 0.795 & 0.797\\
-$|$LIME surrogate $-$ black box$|$ at $x$ & 0.812 & 0.640 & 0.835 & 0.652\\
-SHAP $|$reconstruction error$|$ & $1.4\times10^{-14}$ & $1.2\times10^{-14}$ & $1.5\times10^{-14}$ & $1.3\times10^{-14}$\\
-Top-3 agreement & 0.353 & 0.333 & 0.356 & 0.333\\
+LIME weighted $R^2$ & 0.795 & 0.797 & 0.795 & 0.795\\
+$|$LIME surrogate $-$ black box$|$ at $x$ & 0.835 & 0.652 & 0.812 & 0.640\\
+SHAP $|$reconstruction error$|$ & $1.5\times10^{-14}$ & $1.3\times10^{-14}$ & $1.4\times10^{-14}$ & $1.2\times10^{-14}$\\
+Top-3 agreement & 0.356 & 0.333 & 0.353 & 0.333\\
 Directional agreement (shared) & 1.000 & 1.000 & 1.000 & 1.000\\
-Sign agreement / 3 & 0.353 & 0.333 & 0.356 & 0.333\\
+Sign agreement / 3 & 0.356 & 0.333 & 0.353 & 0.333\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 SHAP reconstructs the model output to floating-point precision. LIME fits well within a narrow
-band: $R^2$ lies between 0.71 and 0.83, and no booking has a genuinely low fit. The surrogate
-still misses at the booking itself, with a median gap of 0.64 log-odds and 17 of the 50
+band: $R^2$ lies between 0.71 and 0.82, and no booking has a genuinely low fit. The surrogate
+still misses at the booking itself, with a median gap of 0.65 log-odds and 12 of the 30
 bookings off by more than 1, so a good neighbourhood $R^2$ does not guarantee a faithful
 explanation at the instance.
 
-Agreement is low and almost constant. In 47 of 50 bookings the two top-3 lists share exactly
-one feature, and deposit type is shared in 49 of the 50. The directional agreement of 1.0
+Agreement is low and almost constant. In 28 of 30 bookings the two top-3 lists share exactly
+one feature, and deposit type is shared in 29 of the 30. The directional agreement of 1.0
 therefore only says that both methods see ``no deposit'' as lowering the risk. SHAP's most
-frequent top-3 features are deposit type (49 bookings), special requests (31), lead time (21)
-and market segment (20). LIME's top 3 is deposit type, previous cancellations and previous
-non-cancelled bookings for every booking.
+frequent top-3 features are deposit type (29 bookings), special requests (19), market segment
+(14) and lead time (12). LIME's top 3 is deposit type, previous cancellations and previous
+non-cancelled bookings for every booking. The full 50 give the same picture: every statistic
+moves by less than 0.03.
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{explanation_eval.png}
 \caption{Distribution of LIME fidelity, SHAP reconstruction error and top-3 agreement over
-the 50 bookings.}
+the 30 bookings.}
 \label{fig:evalfig}
 \end{figure}
 
 \subsection{Representative cases}\label{sec:cases}
-The cases were selected automatically. Each was investigated with four pieces of evidence:
+The cases were selected automatically from the 30 bookings. Each was investigated with four pieces of evidence:
 LIME's bin for each top feature and the share of the background data in that bin; how $R^2$
 and top-3 change with kernel width ($0.25\times$ to $3\times$ the default
 $0.75\sqrt{21}$); individual conditional expectation (ICE) curves of $f$ for the numeric top
@@ -329,8 +330,8 @@ $\phi=-1.13$ vs $w=-2.35$), and the ICE curve shows the effect: one earlier canc
 $f$ from $-3.23$ to $-0.32$. The third features differ. SHAP picks the one-day lead time
 ($\phi=-1.50$), while LIME ranks deposit type first ($w=-7.06$, against $\phi=-0.55$), the
 common-bin effect discussed in Case~3. The surrogate also predicts $-2.23$ where the model
-outputs $-0.32$. This gap of 1.9 log-odds is the second largest of the 50, although the
-booking's $R^2$ ranks seventh.
+outputs $-0.32$. This gap of 1.9 log-odds is the second largest of the 30, although the
+booking's $R^2$ ranks fifth.
 
 \paragraph{Case 2: lowest LIME fidelity.} A seven-night half-board \emph{contract} booking at
 the resort hotel, 98 days ahead, EUR 144.5 per night, one special request ($p=0.033$, kept).
@@ -346,21 +347,24 @@ uncommon values that the surrogate cannot represent additively. Changing the ker
 not help ($R^2$ stays between 0.67 and 0.72 at every width), which points to the sampling design
 as the cause.
 
-\paragraph{Case 3: substantial disagreement despite good fidelity.} The booking is a
-city-hotel online-agency booking, lead time 206 days, 14 nights, rate EUR 163, no special
-requests ($p=0.861$, cancelled). LIME $R^2=0.829$ and the surrogate is close at the instance
-(gap 0.08), yet top-3 agreement is only 1/3.
+\paragraph{Case 3: substantial disagreement despite good fidelity.} A three-night January
+stay at the city hotel, booked through an online travel agent 178 days ahead, EUR 90 per night,
+no deposit and no special requests ($p=0.879$, cancelled). LIME $R^2=0.822$, the highest of the
+30, yet top-3 agreement is only 1/3.
 
-SHAP attributes the high risk mainly to the long stay (+0.78) and the absence of special
-requests (+0.74), with deposit type as the one shared feature. LIME ranks deposit type
-($w=-7.13$), previous cancellations ($-5.33$) and previous non-cancelled bookings ($+2.42$). For
-these three features the booking sits in the bins that hold 87.5\%, 94.9\% and 97.6\% of the
-background. Its own values are typical (no deposit, no history), and SHAP gives them smaller
-contributions ($-0.96$, $-0.24$, $+0.06$). LIME's large weights therefore measure how much the
-rarer bookings in other bins differ (non-refundable deposits, prior cancellations), and say
-little about why this booking is risky.
+SHAP attributes the high risk to the long lead time ($\phi=+0.90$) and the online-agency
+segment ($+0.68$), with deposit type ($-0.98$) as the one shared feature. LIME gives those two
+features similar weights ($+1.09$ and $+0.82$) but ranks deposit type ($w=-7.15$), previous
+cancellations ($-5.33$) and previous non-cancelled bookings ($+2.42$) far above them. For these
+three features the booking sits in the bins that hold 87.5\%, 94.9\% and 97.6\% of the
+background. Its own values are typical (no deposit, no history), and SHAP gives the two history
+features almost nothing ($-0.24$ and $+0.06$). The ICE curve shows what LIME measures instead:
+one earlier cancellation would move $f$ from $1.98$ to $7.80$. LIME's weight describes that
+jump, which applies only to the rare bookings in the other bin, and says little about why this
+booking is risky. Kernel width changes nothing ($R^2$ 0.82 and the same top 3 at every width),
+and the surrogate is still 1.26 log-odds off at the booking itself.
 
-\paragraph{Configuration check.} To confirm the mechanism we re-ran LIME on the same 50
+\paragraph{Configuration check.} To confirm the mechanism we re-ran LIME on all 50 drawn
 bookings with two other configurations (Table~\ref{tab:variants}). Decile bins change nothing.
 Continuous sampling around the instance produces eight different top-3 sets and raises
 agreement with SHAP to 0.46, but fidelity drops ($R^2$ 0.61) and the surrogate gap grows. We
@@ -369,7 +373,7 @@ and read the comparison as an example of the fidelity--locality trade-off descri
 tabular LIME \cite{garreau2020,visani2022}.
 
 \begin{table}[H]\centering\small
-\caption{LIME configuration comparison on the same 50 bookings.}
+\caption{LIME configuration comparison on all 50 drawn bookings.}
 \label{tab:variants}
 \begin{tabular}{lccccc}
 \toprule
@@ -383,13 +387,14 @@ Continuous, around instance & 0.609 & 0.53--0.64 & 0.460 & 1.080 & 8\\
 \end{table}
 
 \subsection{Seed stability}
-For the booking with median LIME fidelity (test index 5,569), LIME was run with seeds 0--4,
-each with a fresh explainer (Figure~\ref{fig:seed}). The top-3 set was identical across all
-seeds (mean pairwise Jaccard 1.0) and in the same order. The top-5 set had a Jaccard of 0.80,
-with lower-ranked features trading places. The weights of the top features varied little
-(coefficient of variation 1.4--5.8\%, e.g.\ deposit type $-7.08\pm0.10$), and 19 of 21 features
-(90\%) kept the same sign in every run. The two that flipped, adults and babies, have average
-weights near zero ($|\bar w|<0.02$). $R^2$ ranged from 0.788 to 0.805.
+For the booking closest to the median LIME fidelity of the 30 (test index 1,210, $p=0.031$),
+LIME was run with seeds 0--4, each with a fresh explainer (Figure~\ref{fig:seed}). The top-3
+set was identical across all seeds (mean pairwise Jaccard 1.0) and in the same order, and so
+was the top-5 set (Jaccard 1.0). The weights of the top three features varied little
+(coefficient of variation 1.4--4.4\%, e.g.\ deposit type $-7.08\pm0.10$), and 17 of 21 features
+(81\%) kept the same sign in every run. The four that flipped (babies, adults, arrival month and
+arrival day) have average weights near zero ($|\bar w|<0.02$). $R^2$ ranged from 0.784 to
+0.806.
 
 LIME is therefore stable for this booking. The stability comes from measuring the same
 population-level contrast each time, the same effect behind its disagreement with SHAP, so it
