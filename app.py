@@ -169,7 +169,15 @@ LIMITATIONS = """
 
 
 def main():
-    st.set_page_config(page_title="Hotel cancellation risk, explained", layout="wide")
+    st.set_page_config(
+        page_title="Hotel booking cancellation prediction, explained with SHAP and LIME",
+        page_icon="🏨",
+        layout="wide",
+        menu_items={
+            "About": "Explainable hotel booking cancellation prediction (LightGBM + SHAP + LIME). "
+                     "Source: https://github.com/SyedMuhammadFaheem/explainable-hotel-cancellation",
+        },
+    )
     st.title("Hotel booking cancellation risk, explained")
     ex, defaults = load()
     meta, scale = ex.meta, ex.scale

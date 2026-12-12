@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Explainable hotel booking cancellation prediction with SHAP and LIME"
+abstract: >-
+  A Streamlit web app that predicts hotel booking cancellations with a tuned LightGBM
+  model and explains each prediction with SHAP and LIME, including explanation
+  diagnostics and SHAP-LIME agreement. Trained on the Hotel Booking Demand dataset
+  with leakage control and group-aware cross-validation.
+type: software
+authors:
+  - given-names: Syed Muhammad
+    family-names: Faheem
+  - given-names: Ishaqullah
+    family-names: Siddiqui
+repository-code: "https://github.com/SyedMuhammadFaheem/explainable-hotel-cancellation"
+url: "https://explainable-hotel-cancellation.streamlit.app"
+keywords:
+  - explainable AI
+  - XAI
+  - SHAP
+  - LIME
+  - hotel booking cancellation
+  - LightGBM
+  - machine learning
+  - Streamlit
+references:
+  - type: article
+    title: "Hotel booking demand datasets"
+    authors:
+      - given-names: Nuno
+        family-names: Antonio
+      - given-names: Ana
+        family-names: de Almeida
+      - given-names: Luis
+        family-names: Nunes
+    journal: "Data in Brief"
+    volume: 22
+    start: 41
+    end: 49
+    year: 2019
+    doi: "10.1016/j.dib.2018.11.126"

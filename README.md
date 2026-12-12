@@ -1,18 +1,35 @@
-# Hotel booking cancellation risk, explained
+# Explainable hotel booking cancellation prediction with SHAP and LIME
 
 [![tests](https://github.com/SyedMuhammadFaheem/explainable-hotel-cancellation/actions/workflows/tests.yml/badge.svg)](https://github.com/SyedMuhammadFaheem/explainable-hotel-cancellation/actions/workflows/tests.yml)
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://explainable-hotel-cancellation.streamlit.app)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
+![LightGBM](https://img.shields.io/badge/model-LightGBM-brightgreen)
+![Explainable AI](https://img.shields.io/badge/XAI-SHAP%20%7C%20LIME-orange)
 
-A machine-learning web app that predicts whether a hotel booking will be cancelled and
-explains each prediction with **SHAP** and **LIME**, including diagnostics for both methods
-and how far they agree.
+An explainable AI (XAI) web app that predicts whether a hotel booking will be cancelled and
+explains each prediction with **SHAP** and **LIME**. It shows diagnostics for both methods
+and how far they agree. The model is a tuned **LightGBM** classifier trained on the Hotel
+Booking Demand dataset, and the app runs on **Streamlit**.
 
 **Live app:** https://explainable-hotel-cancellation.streamlit.app  
-**Repository:** https://github.com/SyedMuhammadFaheem/explainable-hotel-cancellation
+**Repository:** https://github.com/SyedMuhammadFaheem/explainable-hotel-cancellation  
 **Team:** Syed Muhammad Faheem (36381), Ishaqullah Siddiqui (36382)
+
+![SHAP waterfall and LIME explanation side by side for one hotel booking in the Streamlit app](docs/app_live_explanations.png)
+
+## Features
+
+* Predicts the probability that a hotel booking is cancelled, using LightGBM (test ROC-AUC 0.885).
+* Explains each prediction locally with SHAP (exact TreeExplainer) and LIME, both on the log-odds scale.
+* Shows explanation diagnostics: LIME local fidelity, SHAP reconstruction error, and top-k
+  agreement between SHAP and LIME.
+* Gives a plain-language summary of the main risk factors for non-technical users.
+* Controls leakage: post-arrival fields are removed and splits are group-aware.
+* Reproducible: Optuna tuning, grouped cross-validation, fixed seeds, pinned dependencies and CI tests.
 
 ## Results at a glance
 
-Hotel Booking Demand data (Antonio, Almeida & Nunes, 2019): 118,559 bookings and 21 input
+[Hotel Booking Demand data](https://doi.org/10.1016/j.dib.2018.11.126) (Antonio, Almeida & Nunes, 2019): 118,559 bookings and 21 input
 features after cleaning. Models were tuned with Optuna using grouped 5-fold CV on the
 training split. The held-out test split (23,711 bookings) was evaluated once.
 
@@ -111,3 +128,10 @@ The app is deployed on Streamlit Community Cloud from this repository:
 
 Free apps sleep after 12 hours without visitors. If you see a sleep page, click
 **"Yes, get this app back up!"** and wait about a minute.
+
+## Citation
+
+If you use this project, cite it with the "Cite this repository" button on GitHub (from
+`CITATION.cff`) and cite the dataset: N. Antonio, A. de Almeida, L. Nunes. Hotel booking
+demand datasets. *Data in Brief*, 22:41–49, 2019.
+[doi:10.1016/j.dib.2018.11.126](https://doi.org/10.1016/j.dib.2018.11.126)
